@@ -496,3 +496,4 @@ warn_on_root = 1
 #
 #   Environment variable overrides have priority over profile overrides.
 p4a.branch = develop
+p4a.commit = 9562d1b4f306d0af1e76991c711114010dea4152
