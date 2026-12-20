@@ -494,6 +494,4 @@ warn_on_root = 1
 #
 #        buildozer --profile demo android debug
 #
-#   Environment variable overrides have priority over profile overrides.
-p4a.branch = develop
-p4a.commit = 9562d1b4f306d0af1e76991c711114010dea4152
+#   Ep4a.commit = 5865575d81d53617784428ee29f57be2716311eanvironment variable overrides have priority over profile overrides.
