@@ -335,10 +335,10 @@ android.allow_backup = True
 #p4a.fork = kivy
 
 # (str) python-for-android branch to use, defaults to master
-#p4a.branch = develop
+p4a.branch = develop
 
 # (str) python-for-android specific commit to use, defaults to HEAD, must be within p4a.branch
-#p4a.commit = 5865575d81d53617784428ee29f57be2716311ea
+p4a.commit = 5865575d81d53617784428ee29f57be2716311ea
 
 # (str) python-for-android git clone directory
 #p4a.source_dir =
