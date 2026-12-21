@@ -15,34 +15,32 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.utils import platform as kivy_platform
 
+APP_VERSION = "2.0.0"
 Window.clearcolor = (0.025, 0.035, 0.075, 1)
-
 PANEL = (0.055, 0.085, 0.14, 1)
 TEAL = (0.05, 0.72, 0.68, 1)
 BLUE = (0.12, 0.38, 0.78, 1)
 WHITE = (0.93, 0.96, 1, 1)
 MUTED = (0.68, 0.74, 0.84, 1)
+RED = (0.95, 0.25, 0.25, 1)
+AMBER = (1, 0.65, 0.18, 1)
 
 
 def make_label(text, size=16, color=WHITE, height=None, bold=False):
-    label = Label(
-        text=text, font_size=dp(size), color=color, bold=bold,
-        halign="left", valign="middle", size_hint_y=None,
-    )
-    if height:
+    label = Label(text=text, font_size=dp(size), color=color, bold=bold,
+                  halign="left", valign="middle", size_hint_y=None)
+    if height is not None:
         label.height = dp(height)
-    label.bind(width=lambda obj, width: setattr(obj, "text_size", (width, None)))
-    if not height:
+    else:
         label.bind(texture_size=lambda obj, value: setattr(obj, "height", max(dp(42), value[1] + dp(12))))
+    label.bind(width=lambda obj, width: setattr(obj, "text_size", (width, None)))
     return label
 
 
 def make_button(text, callback, color=BLUE, height=54):
-    button = Button(
-        text=text, size_hint_y=None, height=dp(height),
-        background_normal="", background_down="", background_color=color,
-        color=WHITE, font_size=dp(15), bold=True,
-    )
+    button = Button(text=text, size_hint_y=None, height=dp(height),
+                    background_normal="", background_down="", background_color=color,
+                    color=WHITE, font_size=dp(15), bold=True)
     button.bind(on_release=callback)
     return button
 
@@ -50,13 +48,18 @@ def make_button(text, callback, color=BLUE, height=54):
 class BaseScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.outer = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(12))
+        self.outer = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(10))
         self.add_widget(self.outer)
+        scroll = ScrollView(do_scroll_x=False)
+        self.body = BoxLayout(orientation="vertical", spacing=dp(10), size_hint_y=None, padding=(0, 0, 0, dp(8)))
+        self.body.bind(minimum_height=self.body.setter("height"))
+        scroll.add_widget(self.body)
+        self.outer.add_widget(scroll)
 
     def add_heading(self, title, subtitle=None):
-        self.outer.add_widget(make_label(title, 23, TEAL, 42, True))
+        self.body.add_widget(make_label(title, 23, TEAL, 44, True))
         if subtitle:
-            self.outer.add_widget(make_label(subtitle, 14, MUTED))
+            self.body.add_widget(make_label(subtitle, 14, MUTED))
 
     def add_back(self, app):
         self.outer.add_widget(make_button("←  BACK TO HOME", lambda *_: app.go_home(), PANEL, 48))
@@ -66,14 +69,13 @@ class MudassarSecurity(App):
     def build(self):
         self.scan_count = 0
         self.warning_count = 0
+        self.high_risk_count = 0
         self.last_scan_summary = "No messages checked yet."
+        self.recent_scans = []
         self.manager = ScreenManager()
-        self.manager.add_widget(self.make_home())
-        self.manager.add_widget(self.make_scam_screen())
-        self.manager.add_widget(self.make_dashboard_screen())
-        self.manager.add_widget(self.make_device_screen())
-        self.manager.add_widget(self.make_privacy_screen())
-        self.manager.add_widget(self.make_about_screen())
+        for screen in (self.make_home(), self.make_scam_screen(), self.make_dashboard_screen(),
+                       self.make_device_screen(), self.make_privacy_screen(), self.make_about_screen()):
+            self.manager.add_widget(screen)
         return self.manager
 
     def go_home(self):
@@ -81,146 +83,117 @@ class MudassarSecurity(App):
 
     def open_screen(self, name):
         self.manager.current = name
+        if name == "dashboard":
+            self.refresh_dashboard()
 
     def make_home(self):
-        screen = BaseScreen(name="home")
-        screen.add_heading("MUDASSAR SECURITY PRO", "Your personal security awareness assistant")
-        scroll = ScrollView()
-        content = BoxLayout(orientation="vertical", spacing=dp(12), size_hint_y=None)
-        content.bind(minimum_height=content.setter("height"))
-        content.add_widget(make_label(
-            "Protect yourself from suspicious messages, fake links, and common online scams.",
-            16, WHITE
-        ))
-        content.add_widget(make_button("SCAM MESSAGE CHECKER", lambda *_: self.open_screen("scam"), TEAL, 62))
-        content.add_widget(make_button("SECURITY DASHBOARD", lambda *_: self.open_screen("dashboard")))
-        content.add_widget(make_button("DEVICE INFORMATION", lambda *_: self.open_screen("device")))
-        content.add_widget(make_button("PRIVACY PROTECTION", lambda *_: self.open_screen("privacy")))
-        content.add_widget(make_button("ABOUT APP", lambda *_: self.open_screen("about")))
-        content.add_widget(make_label(
-            "Safety note: This app gives guidance based on warning signs. It cannot guarantee that a message or link is safe.",
-            13, MUTED
-        ))
-        scroll.add_widget(content)
-        screen.outer.add_widget(scroll)
-        return screen
+        s = BaseScreen(name="home")
+        s.add_heading("MUDASSAR SECURITY PRO", "Your personal security awareness assistant")
+        s.body.add_widget(make_label("Protect yourself from suspicious messages, fake links, and common online scams.", 16))
+        s.body.add_widget(make_button("SCAM MESSAGE CHECKER", lambda *_: self.open_screen("scam"), TEAL, 62))
+        s.body.add_widget(make_button("SECURITY DASHBOARD", lambda *_: self.open_screen("dashboard")))
+        s.body.add_widget(make_button("DEVICE INFORMATION", lambda *_: self.open_screen("device")))
+        s.body.add_widget(make_button("PRIVACY PROTECTION", lambda *_: self.open_screen("privacy")))
+        s.body.add_widget(make_button("ABOUT APP", lambda *_: self.open_screen("about")))
+        s.body.add_widget(make_label("Privacy first: message analysis happens on this device; message text is not uploaded by this checker.", 13, MUTED))
+        s.body.add_widget(make_label("Safety note: results show warning signs only. No checker can guarantee that a message or website is safe.", 13, MUTED))
+        return s
 
     def make_dashboard_screen(self):
-        screen = BaseScreen(name="dashboard")
-        screen.add_heading("SECURITY DASHBOARD", "Your activity summary on this device")
-        self.dashboard_stats = make_label("", 17, WHITE)
+        s = BaseScreen(name="dashboard")
+        s.add_heading("SECURITY DASHBOARD", "A summary of checks performed inside this app")
+        self.dashboard_stats = make_label("", 17)
         self.dashboard_last = make_label("", 14, MUTED)
-        screen.outer.add_widget(self.dashboard_stats)
-        screen.outer.add_widget(self.dashboard_last)
-        screen.outer.add_widget(make_button(
-            "OPEN SCAM MESSAGE CHECKER",
-            lambda *_: self.open_screen("scam"), TEAL, 56
-        ))
-        screen.outer.add_widget(make_label(
-            "A low warning count does not prove a message is genuine. Verify unexpected requests through official channels.",
-            13, MUTED
-        ))
-        screen.add_back(self)
+        self.dashboard_recent = make_label("", 14)
+        s.body.add_widget(self.dashboard_stats)
+        s.body.add_widget(self.dashboard_last)
+        s.body.add_widget(make_label("RECENT CHECKS", 16, TEAL, 30, True))
+        s.body.add_widget(self.dashboard_recent)
+        s.body.add_widget(make_button("CHECK A MESSAGE", lambda *_: self.open_screen("scam"), TEAL))
+        s.body.add_widget(make_label("These are local app activity numbers, not a measurement of your phone's overall security. A low count does not prove a message is genuine.", 13, MUTED))
+        s.add_back(self)
         self.refresh_dashboard()
-        return screen
+        return s
 
     def refresh_dashboard(self):
-        if hasattr(self, "dashboard_stats"):
-            self.dashboard_stats.text = (
-                "Messages checked: " + str(self.scan_count) +
-                "\nWarning signs found: " + str(self.warning_count)
-            )
-            self.dashboard_last.text = "Latest check: " + self.last_scan_summary
+        if not hasattr(self, "dashboard_stats"):
+            return
+        self.dashboard_stats.text = (f"Messages checked: {self.scan_count}\nWarning signs found: {self.warning_count}\nChecks marked high risk: {self.high_risk_count}")
+        self.dashboard_last.text = "Latest check: " + self.last_scan_summary
+        self.dashboard_recent.text = "\n".join("• " + x for x in self.recent_scans) if self.recent_scans else "No checks yet."
 
     def make_device_screen(self):
-        screen = BaseScreen(name="device")
-        screen.add_heading("DEVICE INFORMATION", "Basic technical details available to this app")
-        details = (
-            "Device platform: " + str(kivy_platform) +
-            "\nOperating system: " + str(platform.system() or "Not reported") +
-            "\nOS / kernel release: " + str(platform.release() or "Not reported") +
-            "\nDevice architecture: " + str(platform.machine() or "Not reported") +
-            "\nPython version: " + str(sys.version.split()[0]) +
-            "\nKivy version: " + str(kivy_version) +
-            "\nApp window size: " + str(int(Window.width)) + " x " + str(int(Window.height)) +
-            "\n\nSome Android device details may not be exposed by the app runtime."
-        )
-        screen.outer.add_widget(make_label(details, 15, WHITE))
-        screen.outer.add_widget(make_label(
-            "This screen does not read contacts, messages, call logs, or personal files.",
-            13, MUTED
-        ))
-        screen.add_back(self)
-        return screen
+        s = BaseScreen(name="device")
+        s.add_heading("DEVICE INFORMATION", "Technical details available to this app")
+        rows = [f"App version: {APP_VERSION}", f"Runtime platform: {kivy_platform}",
+                f"Operating system: {platform.system() or 'Not reported'}", f"OS / kernel release: {platform.release() or 'Not reported'}",
+                f"Device architecture: {platform.machine() or 'Not reported'}", f"Python version: {sys.version.split()[0]}",
+                f"Kivy version: {kivy_version}", f"App window: {int(Window.width)} × {int(Window.height)}"]
+        if kivy_platform == "android":
+            try:
+                from jnius import autoclass
+                Build = autoclass("android.os.Build")
+                Version = autoclass("android.os.Build$VERSION")
+                rows += [f"Manufacturer: {Build.MANUFACTURER}", f"Device model: {Build.MODEL}",
+                         f"Android version: {Version.RELEASE}", f"Android SDK level: {Version.SDK_INT}"]
+            except Exception:
+                rows.append("Extra Android details: Not available in this runtime.")
+        s.body.add_widget(make_label("\n".join(rows), 15))
+        s.body.add_widget(make_label("This page does not read contacts, SMS, call logs, photos, personal files, or passwords. Some device details may not be exposed by Android.", 13, MUTED))
+        s.add_back(self)
+        return s
 
     def make_privacy_screen(self):
-        screen = BaseScreen(name="privacy")
-        screen.add_heading("PRIVACY PROTECTION", "Practical steps to protect your accounts")
+        s = BaseScreen(name="privacy")
+        s.add_heading("PRIVACY PROTECTION", "A practical safety checklist")
         tips = [
-            ("OTP and verification codes", "Never share an OTP with callers, chat contacts, or anyone claiming to be support."),
-            ("Passwords and PINs", "Use unique passwords. Never send passwords or PINs in messages."),
-            ("Suspicious links", "Avoid unexpected links. Open the official app or type the known website address yourself."),
-            ("Payments and prizes", "Verify fees, refunds, prize claims, and money requests independently before paying."),
-            ("App permissions", "Review permissions in Android Settings and remove access an app does not need."),
-            ("Account security", "Enable two-step verification where available and keep your phone and apps updated."),
-            ("If you suspect a scam", "Stop replying, do not pay, save evidence, and contact your bank through its official channel."),
+            ("1. OTP and verification codes", "Never share an OTP or verification code with callers, chat contacts, or anyone claiming to be support."),
+            ("2. Passwords and PINs", "Use unique passwords. Never send passwords or PINs in messages."),
+            ("3. Suspicious links", "Do not open unexpected links. Open the official app yourself or type the known website address."),
+            ("4. Payments and prizes", "Verify fees, refunds, prize claims, and money requests independently before paying."),
+            ("5. App permissions", "Android Settings → Apps → choose an app → Permissions. Remove permissions it does not need."),
+            ("6. Account protection", "Enable two-step verification where available and keep Android, browsers, and apps updated."),
+            ("7. If you suspect a scam", "Stop replying, do not pay, save evidence, and contact your bank through its official app or phone number."),
+            ("8. If you clicked a suspicious link", "Close the page. Do not enter details. If you entered a password, change it using the official app or website."),
         ]
         for title, detail in tips:
-            screen.outer.add_widget(make_label(title, 16, TEAL, 30, True))
-            screen.outer.add_widget(make_label(detail, 14, WHITE))
-        screen.outer.add_widget(make_label(
-            "This is a guidance page; it does not automatically change device settings or secure accounts.",
-            13, MUTED
-        ))
-        screen.add_back(self)
-        return screen
+            s.body.add_widget(make_label(title, 16, TEAL, 30, True))
+            s.body.add_widget(make_label(detail, 14))
+        s.body.add_widget(make_label("This page provides guidance only. It does not automatically change Android settings, scan installed apps, or block websites.", 13, MUTED))
+        s.add_back(self)
+        return s
 
     def make_about_screen(self):
-        screen = BaseScreen(name="about")
-        screen.add_heading("ABOUT MUDASSAR SECURITY PRO", "Version 1.1.0")
-        about_text = (
-            "MUDASSAR SECURITY PRO is an offline security-awareness app.\n\n"
-            "Features in this version:\n"
-            "• Scam and phishing warning-sign checker (English and Urdu-script patterns)\n"
-            "• Local scan activity summary\n"
-            "• Basic device and app runtime information\n"
-            "• Privacy and account-safety guidance\n\n"
-            "The checker does not use live threat intelligence, verify website reputation, "
-            "or guarantee that a message or link is safe. Results may be incomplete or flag harmless messages.\n\n"
-            "The checker does not upload message text."
-        )
-        screen.outer.add_widget(make_label(about_text, 14, WHITE))
-        screen.add_back(self)
-        return screen
+        s = BaseScreen(name="about")
+        s.add_heading("ABOUT MUDASSAR SECURITY PRO", "Version " + APP_VERSION)
+        about = ("MUDASSAR SECURITY PRO is an offline security-awareness assistant.\n\n"
+                 "FEATURES\n• Scam and phishing warning-sign checker for English, Urdu script, and common Roman Urdu phrases.\n"
+                 "• Link warning checks for shortened links, numeric IP addresses, and unusual-looking domains.\n"
+                 "• Local dashboard with scan totals and recent results.\n• Device and app runtime information.\n"
+                 "• Practical privacy and account-safety checklist.\n\nPRIVACY\n"
+                 "Message text is analyzed locally by this version and is not uploaded by the checker.\n\n"
+                 "LIMITATIONS\nThis app does not connect to live threat-intelligence services, verify website reputation, block malicious websites, or guarantee safety. It may miss scams or flag harmless messages. Verify unexpected requests through official channels.")
+        s.body.add_widget(make_label(about, 14))
+        s.add_back(self)
+        return s
 
     def make_scam_screen(self):
-        screen = BaseScreen(name="scam")
-        screen.add_heading(
-            "SCAM & PHISHING CHECKER",
-            "Paste a suspicious SMS, WhatsApp message, or email text below."
-        )
-        screen.outer.add_widget(make_label(
-            "Do not paste real passwords, OTPs, PINs, or private account details.",
-            13, MUTED
-        ))
-        self.message_input = TextInput(
-            hint_text="Paste message here...", multiline=True, size_hint_y=None,
-            height=dp(180), padding=[dp(12), dp(12), dp(12), dp(12)],
-            font_size=dp(16), background_normal="", background_active="",
-            background_color=(0.09, 0.12, 0.19, 1), foreground_color=WHITE,
-            hint_text_color=MUTED, cursor_color=TEAL,
-        )
-        screen.outer.add_widget(self.message_input)
-        screen.outer.add_widget(make_button("ANALYZE MESSAGE", self.analyze_message, TEAL, 58))
+        s = BaseScreen(name="scam")
+        s.add_heading("SCAM & PHISHING CHECKER", "Paste a suspicious SMS, WhatsApp message, or email text below.")
+        s.body.add_widget(make_label("Do not paste real passwords, OTPs, PINs, or private account details.", 13, MUTED))
+        self.message_input = TextInput(hint_text="Paste message here...", multiline=True, size_hint_y=None,
+            height=dp(180), padding=[dp(12)] * 4, font_size=dp(16), background_normal="",
+            background_active="", background_color=(0.09, 0.12, 0.19, 1), foreground_color=WHITE,
+            hint_text_color=MUTED, cursor_color=TEAL)
+        s.body.add_widget(self.message_input)
+        s.body.add_widget(make_button("ANALYZE MESSAGE", self.analyze_message, TEAL, 58))
         self.result_label = make_label("Your result will appear here after analysis.", 15, MUTED)
-        screen.outer.add_widget(self.result_label)
-        scroll = ScrollView(size_hint=(1, 1))
-        self.reasons_label = make_label("", 14, WHITE)
-        scroll.add_widget(self.reasons_label)
-        screen.outer.add_widget(scroll)
-        screen.outer.add_widget(make_button("CLEAR MESSAGE", self.clear_message, PANEL, 46))
-        screen.add_back(self)
-        return screen
+        self.reasons_label = make_label("", 14)
+        s.body.add_widget(self.result_label)
+        s.body.add_widget(self.reasons_label)
+        s.body.add_widget(make_button("CLEAR MESSAGE", self.clear_message, PANEL, 46))
+        s.add_back(self)
+        return s
 
     def clear_message(self, *_):
         self.message_input.text = ""
@@ -235,80 +208,77 @@ class MudassarSecurity(App):
             self.result_label.color = MUTED
             self.reasons_label.text = ""
             return
-
-        lower = message.lower()
-        findings = []
+        findings, seen = [], set()
+        def add_finding(item):
+            if item not in seen:
+                findings.append(item)
+                seen.add(item)
         checks = [
             (r"\b(otp|one.time.password|verification code|security code)\b", "The message mentions an OTP or verification code. Never share these codes."),
-            (r"\b(pin|password|passcode|login details|account details)\b", "It asks about sensitive login information. Legitimate services should not ask you to send passwords or PINs in a message."),
+            (r"\b(pin|password|passcode|login details|account details)\b", "It mentions sensitive login information. Never send passwords or PINs in a message."),
             (r"\b(urgent|immediately|right now|within 24 hours|account.*(block|suspend|close))\b", "Urgent pressure or account-threat language can be used to rush people into scams."),
-            (r"\b(prize|winner|won|lottery|giveaway|claim your reward|free gift)\b", "Unexpected prizes or rewards may be bait. Verify through the company's official app or website."),
-            (r"\b(bank|wallet|easypaisa|jazzcash|payment|transfer)\b", "The message refers to banking, payments, or a wallet. Verify requests using the official service contact details."),
+            (r"\b(prize|winner|won|lottery|giveaway|claim your reward|free gift)\b", "Unexpected prizes or rewards may be bait. Verify through the official service."),
+            (r"\b(bank|wallet|easypaisa|jazzcash|payment|transfer)\b", "The message refers to banking, payments, or a wallet. Verify using official contact details."),
             (r"\b(click here|verify now|update your account|confirm your account)\b", "It urges you to click or verify an account. Avoid links in unexpected messages."),
-            (r"\b(send money|pay fee|processing fee|refund|investment guaranteed)\b", "It mentions sending money, fees, refunds, or guaranteed returns. Check independently before paying."),
+            (r"\b(send money|pay fee|processing fee|refund|investment guaranteed)\b", "It mentions money, fees, refunds, or guaranteed returns. Check independently before paying."),
             (r"\b(police|federal|fbr|customs|courier|delivery)\b", "It uses an authority or delivery-related claim. Check directly with the official organization."),
         ]
         for pattern, explanation in checks:
-            if re.search(pattern, lower):
-                findings.append(explanation)
-
+            if re.search(pattern, message, re.I): add_finding(explanation)
         urdu_checks = [
-            (r"(otp|او\s*ٹی\s*پی|تصدیقی\s*کوڈ)", "اپنا OTP کسی کے ساتھ شیئر نہ کریں۔"),
-            (r"(پن\s*کوڈ|پاس\s*ورڈ|خفیہ\s*کوڈ)", "اپنا PIN یا پاس ورڈ کسی کو نہ دیں۔"),
-            (r"(فوراً|فوری|ابھی|آخری\s*موقع|اکاؤنٹ\s*(بند|بلاک|معطل))", "فوری کارروائی یا اکاؤنٹ بند ہونے کی دھمکی خطرے کی علامت ہے۔"),
-            (r"(انعام|مبارک\s*باد|جیت\s*گئے|لاٹری|مفت\s*تحفہ)", "غیر متوقع انعام دھوکے کا لالچ ہو سکتا ہے۔"),
-            (r"(بینک|ایزی\s*پیسہ|جاز\s*کیش|رقم|ادائیگی)", "بینک یا ادائیگی کی درخواست کی سرکاری ذریعے سے تصدیق کریں۔"),
-            (r"(لنک\s*کھولیں|کلک\s*کریں|تصدیق\s*کریں|ویریفائی)", "غیر متوقع پیغام کے لنکس نہ کھولیں۔"),
-            (r"(پیسے\s*بھیجیں|فیس\s*جمع|ریفنڈ|یقینی\s*منافع)", "رقم یا فیس مانگنا خطرے کی علامت ہو سکتا ہے۔"),
+            (r"(otp|او\s*ٹی\s*پی|تصدیقی\s*کوڈ)", "Urdu warning: the message mentions an OTP or verification code. Never share it."),
+            (r"(پن\s*کوڈ|پاس\s*ورڈ|خفیہ\s*کوڈ)", "Urdu warning: it mentions a PIN or password. Never share these details."),
+            (r"(فوراً|فوری|ابھی|آخری\s*موقع|اکاؤنٹ\s*(بند|بلاک|معطل))", "Urdu warning: urgent action or an account-block threat can be a pressure tactic."),
+            (r"(انعام|مبارک\s*باد|جیت\s*گئے|لاٹری|مفت\s*تحفہ)", "Urdu warning: an unexpected prize or free gift may be a scam lure."),
+            (r"(بینک|ایزی\s*پیسہ|جاز\s*کیش|رقم|ادائیگی)", "Urdu warning: verify bank or payment requests through the official service."),
+            (r"(لنک\s*کھولیں|کلک\s*کریں|تصدیق\s*کریں|ویریفائی)", "Urdu warning: avoid opening links in unexpected messages."),
+            (r"(پیسے\s*بھیجیں|فیس\s*جمع|ریفنڈ|یقینی\s*منافع)", "Urdu warning: money, fee, or guaranteed-profit requests need independent checking."),
         ]
         for pattern, explanation in urdu_checks:
-            if re.search(pattern, message, re.IGNORECASE):
-                findings.append(explanation)
-
-        urls = re.findall(r"https?://[^\s]+|www\.[^\s]+", message, flags=re.IGNORECASE)
-        for raw_url in urls:
-            cleaned = raw_url.rstrip(".,);!?]")
-            candidate = cleaned if cleaned.lower().startswith(("http://", "https://")) else "http://" + cleaned
-            try:
-                host = urlparse(candidate).hostname or ""
-            except Exception:
-                host = ""
-            if host:
-                if re.search(r"(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|is\.gd|shorturl\.at)", host, re.I):
-                    findings.append("A shortened link was found. It hides the final website address; do not open it unless independently verified.")
-                if re.search(r"\d{1,3}(?:\.\d{1,3}){3}", host):
-                    findings.append("The link uses a numeric IP address instead of a familiar domain. Treat it cautiously.")
-                if host.count("-") >= 2 or len(host) > 35:
-                    findings.append("The link has an unusual-looking domain. Check the exact spelling and official domain before opening it.")
-                if host.startswith("xn--"):
-                    findings.append("The link uses an encoded domain name that may disguise its appearance.")
-
+            if re.search(pattern, message, re.I): add_finding(explanation)
+        roman_checks = [
+            (r"\b(otp|pin|password|passcode)\b", "Roman Urdu warning: never share your OTP, PIN, or password."),
+            (r"\b(for(an)?|fauran|abhi|jaldi|aakhri mauqa|akhri moka)\b", "Roman Urdu warning: pressure to act quickly can be a scam sign."),
+            (r"\b(inam|inaam|mubarak ho|jeet gaye|lottery|muft tohfa)\b", "Roman Urdu warning: an unexpected prize or free gift may be a scam lure."),
+            (r"\b(easypaisa|jazzcash|bank|raqam|paisa|paise|payment)\b", "Roman Urdu warning: verify bank or money requests through the official service."),
+            (r"\b(link kholo|link kholen|click karo|click karein|verify karo|tasdeeq karo)\b", "Roman Urdu warning: do not open unexpected links; check through the official app."),
+            (r"\b(paise bhejo|paisy bhejo|fee jama|fees jama|refund|double paisa|yaqeeni munafa)\b", "Roman Urdu warning: requests for fees, money, or guaranteed profit need independent checking."),
+            (r"\b(account band|account block|account suspend|sim band|sim block)\b", "Roman Urdu warning: threats to block an account or SIM can create panic."),
+        ]
+        for pattern, explanation in roman_checks:
+            if re.search(pattern, message, re.I): add_finding(explanation)
+        urls = re.findall(r"https?://[^\s]+|www\.[^\s]+", message, re.I)
+        for raw in urls:
+            candidate = raw.rstrip(".,);!?]")
+            if not candidate.lower().startswith(("http://", "https://")): candidate = "http://" + candidate
+            try: host = (urlparse(candidate).hostname or "").lower()
+            except Exception: host = ""
+            if not host: continue
+            if re.search(r"(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|is\.gd|shorturl\.at)", host):
+                add_finding("A shortened link was found. It hides the final website address; verify it before opening.")
+            if re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", host):
+                add_finding("The link uses a numeric IP address instead of a familiar domain. Treat it cautiously.")
+            if host.count("-") >= 2 or len(host) > 35:
+                add_finding("The link has an unusual-looking domain. Check its exact spelling and official domain.")
+            if host.startswith("xn--") or ".xn--" in host:
+                add_finding("The link uses an encoded domain name that may disguise its appearance.")
         self.scan_count += 1
         self.warning_count += len(findings)
-        self.last_scan_summary = (
-            str(len(findings)) + " warning sign(s) found"
-            if findings else "No obvious warning patterns found"
-        )
+        level = "HIGH RISK" if len(findings) >= 3 else ("SUSPICIOUS" if findings else "NO OBVIOUS WARNING SIGNS")
+        if level == "HIGH RISK": self.high_risk_count += 1
+        self.last_scan_summary = f"{len(findings)} warning sign(s) — {level}"
+        self.recent_scans.insert(0, self.last_scan_summary)
+        self.recent_scans = self.recent_scans[:5]
         self.refresh_dashboard()
-
-        if not findings:
+        if findings:
+            self.result_label.text = f"{level} — {len(findings)} warning sign(s)"
+            self.result_label.color = RED if level == "HIGH RISK" else AMBER
+            self.reasons_label.text = "\n\n".join("• " + item for item in findings)
+        else:
             self.result_label.text = "NO OBVIOUS WARNING SIGNS FOUND"
             self.result_label.color = TEAL
-            self.reasons_label.text = (
-                "This quick check did not find the warning patterns it looks for. "
-                "That does NOT prove the message is genuine or the link is safe. "
-                "Verify unexpected requests through an official channel."
-            )
-        else:
-            level = "HIGH RISK" if len(findings) >= 3 else "SUSPICIOUS"
-            self.result_label.text = level + " — " + str(len(findings)) + " warning sign(s)"
-            self.result_label.color = (1, 0.35, 0.3, 1) if level == "HIGH RISK" else (1, 0.68, 0.2, 1)
-            self.reasons_label.text = "\n\n".join("• " + item for item in findings)
-
-        self.reasons_label.text += (
-            "\n\nImportant: This is an offline warning-sign checker, not a guarantee or a live website reputation scan. "
-            "It may miss scams or flag harmless messages. Do not click suspicious links or share sensitive codes."
-        )
+            self.reasons_label.text = "This quick offline check did not find the patterns it looks for. That does NOT prove the message is genuine or the link is safe. Verify unexpected requests through an official channel."
+        self.reasons_label.text += "\n\nIMPORTANT: This is not a live website reputation scan or a guarantee. It may miss scams or flag harmless messages. Do not click suspicious links or share sensitive codes."
 
 
 if __name__ == "__main__":
