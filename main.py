@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from kivy import __version__ as kivy_version
 from kivy.app import App
 from kivy.core.window import Window
+from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
@@ -15,15 +16,16 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.utils import platform as kivy_platform
 
-APP_VERSION = "2.0.0"
-Window.clearcolor = (0.025, 0.035, 0.075, 1)
-PANEL = (0.055, 0.085, 0.14, 1)
-TEAL = (0.05, 0.72, 0.68, 1)
-BLUE = (0.12, 0.38, 0.78, 1)
-WHITE = (0.93, 0.96, 1, 1)
-MUTED = (0.68, 0.74, 0.84, 1)
-RED = (0.95, 0.25, 0.25, 1)
-AMBER = (1, 0.65, 0.18, 1)
+APP_VERSION = "2.1.1"
+# Cyber / hacker-terminal inspired palette: near-black, neon green, and subtle green panels.
+Window.clearcolor = (0.006, 0.018, 0.012, 1)
+PANEL = (0.018, 0.065, 0.035, 1)
+TEAL = (0.20, 1.00, 0.38, 1)       # neon green headings and primary actions
+BLUE = (0.035, 0.24, 0.11, 1)      # deep matrix-green secondary buttons
+WHITE = (0.86, 1.00, 0.89, 1)      # soft green-white text
+MUTED = (0.48, 0.68, 0.54, 1)     # subdued terminal text
+RED = (1.00, 0.20, 0.24, 1)
+AMBER = (1.00, 0.72, 0.16, 1)
 
 
 def make_label(text, size=16, color=WHITE, height=None, bold=False):
@@ -74,7 +76,8 @@ class MudassarSecurity(App):
         self.recent_scans = []
         self.manager = ScreenManager()
         for screen in (self.make_home(), self.make_scam_screen(), self.make_dashboard_screen(),
-                       self.make_device_screen(), self.make_privacy_screen(), self.make_about_screen()):
+                       self.make_device_screen(), self.make_privacy_screen(), self.make_permissions_screen(),
+                       self.make_response_screen(), self.make_settings_screen(), self.make_quick_scan_screen(), self.make_about_screen()):
             self.manager.add_widget(screen)
         return self.manager
 
@@ -88,16 +91,124 @@ class MudassarSecurity(App):
 
     def make_home(self):
         s = BaseScreen(name="home")
-        s.add_heading("MUDASSAR SECURITY PRO", "Your personal security awareness assistant")
+        s.add_heading("MUDASSAR SECURITY PRO", "Offline scam, phishing and privacy safety assistant")
         s.body.add_widget(make_label("Protect yourself from suspicious messages, fake links, and common online scams.", 16))
-        s.body.add_widget(make_button("SCAM MESSAGE CHECKER", lambda *_: self.open_screen("scam"), TEAL, 62))
+        s.body.add_widget(make_button("SCAM & LINK CHECKER", lambda *_: self.open_screen("scam"), TEAL, 62))
+        s.body.add_widget(make_button("⚡ QUICK SECURITY SCAN", lambda *_: self.start_quick_scan(), (0.08, 0.42, 0.16, 1), 62))
         s.body.add_widget(make_button("SECURITY DASHBOARD", lambda *_: self.open_screen("dashboard")))
         s.body.add_widget(make_button("DEVICE INFORMATION", lambda *_: self.open_screen("device")))
-        s.body.add_widget(make_button("PRIVACY PROTECTION", lambda *_: self.open_screen("privacy")))
+        s.body.add_widget(make_button("PRIVACY & OTP PROTECTION", lambda *_: self.open_screen("privacy")))
+        s.body.add_widget(make_button("APP PERMISSIONS & SAFETY", lambda *_: self.open_screen("permissions")))
+        s.body.add_widget(make_button("SCAM EMERGENCY GUIDE", lambda *_: self.open_screen("response")))
+        s.body.add_widget(make_button("SETTINGS", lambda *_: self.open_screen("settings")))
         s.body.add_widget(make_button("ABOUT APP", lambda *_: self.open_screen("about")))
         s.body.add_widget(make_label("Privacy first: message analysis happens on this device; message text is not uploaded by this checker.", 13, MUTED))
-        s.body.add_widget(make_label("Safety note: results show warning signs only. No checker can guarantee that a message or website is safe.", 13, MUTED))
+        s.body.add_widget(make_label("Safety note: this is a security-awareness checker, not a full antivirus. It does not scan installed apps or clean files.", 13, MUTED))
         return s
+
+    def make_quick_scan_screen(self):
+        s = BaseScreen(name="quickscan")
+        s.add_heading("QUICK SECURITY CHECK", "A fast check of basic device and app information")
+        self.quick_scan_status = make_label("Ready to check. Tap START SCAN.", 17, TEAL, bold=True)
+        self.quick_scan_progress = make_label("", 14, MUTED)
+        self.quick_scan_results = make_label(
+            "This check does not scan files or installed apps for malware. It checks only information Android makes available to this app.",
+            14, MUTED
+        )
+        s.body.add_widget(self.quick_scan_status)
+        s.body.add_widget(self.quick_scan_progress)
+        s.body.add_widget(self.quick_scan_results)
+        s.body.add_widget(make_button("START SCAN", self.start_quick_scan, TEAL, 60))
+        s.body.add_widget(make_button("OPEN GOOGLE PLAY PROTECT", self.open_play_protect, PANEL, 54))
+        s.body.add_widget(make_label(
+            "For malware scanning, use Google Play Protect from the Play Store. Android restricts ordinary apps from silently scanning other apps or private files.",
+            13, MUTED
+        ))
+        s.add_back(self)
+        return s
+
+    def start_quick_scan(self, *_):
+        self.manager.current = "quickscan"
+        self.quick_scan_status.text = "SCANNING DEVICE INFORMATION..."
+        self.quick_scan_progress.text = "Checking 1 of 4..."
+        self.quick_scan_results.text = "Please wait. This is a short local safety check."
+        self._quick_scan_step = 0
+        self._quick_scan_checks = [
+            "Checking Android/runtime availability...",
+            "Checking app version and device information...",
+            "Checking whether Android details are accessible...",
+            "Preparing recommended protection actions..."
+        ]
+        if hasattr(self, "_quick_scan_event") and self._quick_scan_event:
+            self._quick_scan_event.cancel()
+        self._quick_scan_event = Clock.schedule_interval(self._advance_quick_scan, 0.65)
+
+    def _advance_quick_scan(self, _dt):
+        self._quick_scan_step += 1
+        total = len(self._quick_scan_checks)
+        if self._quick_scan_step < total:
+            self.quick_scan_progress.text = (
+                f"Checking {self._quick_scan_step + 1} of {total}...\\n"
+                + self._quick_scan_checks[self._quick_scan_step]
+            )
+            return True
+
+        if hasattr(self, "_quick_scan_event") and self._quick_scan_event:
+            self._quick_scan_event.cancel()
+            self._quick_scan_event = None
+
+        details = [
+            "App version: " + APP_VERSION,
+            "Platform: " + str(kivy_platform),
+            "Python runtime: " + sys.version.split()[0],
+        ]
+        if kivy_platform == "android":
+            try:
+                from jnius import autoclass
+                Version = autoclass("android.os.Build$VERSION")
+                Build = autoclass("android.os.Build")
+                details.extend([
+                    "Android version: " + str(Version.RELEASE),
+                    "Android SDK: " + str(Version.SDK_INT),
+                    "Device: " + str(Build.MANUFACTURER) + " " + str(Build.MODEL),
+                ])
+                if int(Version.SDK_INT) < 29:
+                    details.append("Recommendation: check whether your device has a newer Android update.")
+                else:
+                    details.append("Android version information is available.")
+            except Exception:
+                details.append("Android security details: not exposed to this app.")
+        else:
+            details.append("Android-only checks are unavailable on this platform.")
+
+        details.extend([
+            "",
+            "RESULT: Basic information check completed.",
+            "MALWARE STATUS: Not scanned by this app.",
+            "NEXT STEP: Open Google Play Protect and run its app scan.",
+            "This result is not a certificate that the phone is virus-free."
+        ])
+        self.quick_scan_status.text = "BASIC CHECK COMPLETE"
+        self.quick_scan_status.color = TEAL
+        self.quick_scan_progress.text = "4 of 4 checks completed."
+        self.quick_scan_results.text = "\\n".join(details)
+        return False
+
+    def open_play_protect(self, *_):
+        if kivy_platform != "android":
+            self.show_notice("Google Play Protect is available on supported Android devices.")
+            return
+        try:
+            from jnius import autoclass
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            Intent = autoclass("android.content.Intent")
+            intent = Intent("com.google.android.gms.security.settings.SECURITY_SETTINGS")
+            PythonActivity.mActivity.startActivity(intent)
+        except Exception:
+            self.show_notice(
+                "Open Google Play Store → profile icon → Play Protect → Scan. "
+                "This app cannot run Play Protect itself."
+            )
 
     def make_dashboard_screen(self):
         s = BaseScreen(name="dashboard")
@@ -155,11 +266,105 @@ class MudassarSecurity(App):
             ("6. Account protection", "Enable two-step verification where available and keep Android, browsers, and apps updated."),
             ("7. If you suspect a scam", "Stop replying, do not pay, save evidence, and contact your bank through its official app or phone number."),
             ("8. If you clicked a suspicious link", "Close the page. Do not enter details. If you entered a password, change it using the official app or website."),
+            ("9. Remote access safety", "Never install remote-control apps or share your screen because an unknown caller asks you to."),
+            ("10. Link checking", "Check the exact spelling of a website domain. A padlock alone does not prove a site is genuine."),
+            ("11. SIM and account safety", "Protect your mobile account with your network provider's official security options."),
+            ("12. Backups and updates", "Keep important data backed up and install Android and app updates from trusted sources."),
         ]
         for title, detail in tips:
             s.body.add_widget(make_label(title, 16, TEAL, 30, True))
             s.body.add_widget(make_label(detail, 14))
         s.body.add_widget(make_label("This page provides guidance only. It does not automatically change Android settings, scan installed apps, or block websites.", 13, MUTED))
+        s.add_back(self)
+        return s
+
+    def make_permissions_screen(self):
+        s = BaseScreen(name="permissions")
+        s.add_heading("APP PERMISSIONS & SAFETY", "Review permissions carefully; this app does not secretly inspect other apps.")
+        s.body.add_widget(make_label("PERMISSION CHECKLIST", 17, TEAL, 32, True))
+        items = [
+            "Camera: allow only when an app feature genuinely needs it.",
+            "Microphone: deny for apps that do not need audio recording.",
+            "Location: prefer 'only while using' or deny when unnecessary.",
+            "Contacts, SMS and call logs: be extra cautious; many apps do not need them.",
+            "Photos and files: choose limited access where Android offers it.",
+            "Accessibility and notification access: grant only to trusted apps you understand.",
+            "Install unknown apps: keep disabled unless there is a specific trusted need.",
+        ]
+        for item in items:
+            s.body.add_widget(make_label("• " + item, 14))
+        s.body.add_widget(make_button("OPEN ANDROID APP SETTINGS", self.open_android_app_settings, TEAL, 54))
+        s.body.add_widget(make_button("OPEN THIS APP'S SETTINGS", self.open_this_app_settings, PANEL, 50))
+        s.body.add_widget(make_label("Android controls what this app can view. This screen gives guidance and opens system settings; it does not change permissions automatically or scan all installed apps.", 13, MUTED))
+        s.add_back(self)
+        return s
+
+    def open_android_app_settings(self, *_):
+        if kivy_platform != "android":
+            self.show_notice("Android settings are available only on an Android device.")
+            return
+        try:
+            from jnius import autoclass
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            Settings = autoclass("android.provider.Settings")
+            Intent = autoclass("android.content.Intent")
+            activity = PythonActivity.mActivity
+            intent = Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+            activity.startActivity(intent)
+        except Exception as exc:
+            self.show_notice("Could not open Android settings: " + str(exc))
+
+    def open_this_app_settings(self, *_):
+        if kivy_platform != "android":
+            self.show_notice("This option is available only on Android.")
+            return
+        try:
+            from jnius import autoclass
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            Intent = autoclass("android.content.Intent")
+            Uri = autoclass("android.net.Uri")
+            activity = PythonActivity.mActivity
+            package_uri = Uri.parse("package:" + str(activity.getPackageName()))
+            intent = Intent("android.settings.APPLICATION_DETAILS_SETTINGS")
+            intent.setData(package_uri)
+            activity.startActivity(intent)
+        except Exception as exc:
+            self.show_notice("Could not open this app's settings: " + str(exc))
+
+    def show_notice(self, message):
+        from kivy.uix.popup import Popup
+        popup = Popup(title="MUDASSAR SECURITY PRO", content=make_label(message, 14),
+                      size_hint=(0.88, None), height=dp(220), auto_dismiss=True)
+        popup.open()
+
+    def make_response_screen(self):
+        s = BaseScreen(name="response")
+        s.add_heading("SCAM EMERGENCY GUIDE", "What to do if you receive a suspicious message or think you were scammed")
+        steps = [
+            ("1. Stop contact", "Do not reply, click more links, share codes, install apps, or send money."),
+            ("2. Protect accounts", "Use the official app or website to change exposed passwords. Sign out other sessions if the service provides that option."),
+            ("3. Contact your bank", "If money or card details may be exposed, contact your bank using the number on its official card or website."),
+            ("4. Secure your phone", "Remove an app only if you recognize it as unwanted; review its permissions and run Google Play Protect or a trusted security app."),
+            ("5. Save evidence", "Keep screenshots, transaction IDs, phone numbers and messages. Do not publish private information."),
+            ("6. Report", "Report the account, message, transaction or incident through the relevant official service or local authority."),
+        ]
+        for title, detail in steps:
+            s.body.add_widget(make_label(title, 16, TEAL, 30, True))
+            s.body.add_widget(make_label(detail, 14))
+        s.body.add_widget(make_label("If you are in immediate danger or a financial crime is in progress, contact the appropriate local emergency or official support service. This app cannot freeze accounts, remove malware, or block a scammer.", 13, AMBER))
+        s.add_back(self)
+        return s
+
+    def make_settings_screen(self):
+        s = BaseScreen(name="settings")
+        s.add_heading("SETTINGS", "App information and safe-use options")
+        s.body.add_widget(make_label("THEME: MATRIX BLACK + NEON GREEN", 16, TEAL, 34, True))
+        s.body.add_widget(make_label("This build uses an offline-first design. Message text entered into the checker is processed locally by the checker code.", 14))
+        s.body.add_widget(make_label("SAFETY REMINDERS", 16, TEAL, 32, True))
+        s.body.add_widget(make_label("• Never enter real OTPs, passwords, PINs or bank details.\n• Do not treat 'no warning signs' as proof of safety.\n• Install app updates only from a trusted source.\n• Review Android permissions periodically.", 14))
+        s.body.add_widget(make_button("REVIEW APP PERMISSIONS", lambda *_: self.open_screen("permissions"), TEAL))
+        s.body.add_widget(make_button("OPEN SCAM EMERGENCY GUIDE", lambda *_: self.open_screen("response"), PANEL))
+        s.body.add_widget(make_label("Version " + APP_VERSION + " | No account or cloud service is required by this offline checker.", 13, MUTED))
         s.add_back(self)
         return s
 
@@ -170,9 +375,9 @@ class MudassarSecurity(App):
                  "FEATURES\n• Scam and phishing warning-sign checker for English, Urdu script, and common Roman Urdu phrases.\n"
                  "• Link warning checks for shortened links, numeric IP addresses, and unusual-looking domains.\n"
                  "• Local dashboard with scan totals and recent results.\n• Device and app runtime information.\n"
-                 "• Practical privacy and account-safety checklist.\n\nPRIVACY\n"
+                 "• Practical privacy, OTP, PIN, password and account-safety guidance.\n• Android app-permission review shortcuts and a scam emergency guide.\n• Settings page and Matrix-style dark/neon-green interface.\n• Extra warning patterns for impersonation, suspicious payments, remote-access requests, and account threats.\n\nPRIVACY\n"
                  "Message text is analyzed locally by this version and is not uploaded by the checker.\n\n"
-                 "LIMITATIONS\nThis app does not connect to live threat-intelligence services, verify website reputation, block malicious websites, or guarantee safety. It may miss scams or flag harmless messages. Verify unexpected requests through official channels.")
+                 "LIMITATIONS\nThis app does not connect to live threat-intelligence services, verify website reputation, scan installed apps for malware, clean junk files, or block malicious websites. It may miss scams or flag harmless messages. Verify unexpected requests through official channels.")
         s.body.add_widget(make_label(about, 14))
         s.add_back(self)
         return s
@@ -183,7 +388,7 @@ class MudassarSecurity(App):
         s.body.add_widget(make_label("Do not paste real passwords, OTPs, PINs, or private account details.", 13, MUTED))
         self.message_input = TextInput(hint_text="Paste message here...", multiline=True, size_hint_y=None,
             height=dp(180), padding=[dp(12)] * 4, font_size=dp(16), background_normal="",
-            background_active="", background_color=(0.09, 0.12, 0.19, 1), foreground_color=WHITE,
+            background_active="", background_color=(0.012, 0.045, 0.025, 1), foreground_color=WHITE,
             hint_text_color=MUTED, cursor_color=TEAL)
         s.body.add_widget(self.message_input)
         s.body.add_widget(make_button("ANALYZE MESSAGE", self.analyze_message, TEAL, 58))
@@ -222,6 +427,10 @@ class MudassarSecurity(App):
             (r"\b(click here|verify now|update your account|confirm your account)\b", "It urges you to click or verify an account. Avoid links in unexpected messages."),
             (r"\b(send money|pay fee|processing fee|refund|investment guaranteed)\b", "It mentions money, fees, refunds, or guaranteed returns. Check independently before paying."),
             (r"\b(police|federal|fbr|customs|courier|delivery)\b", "It uses an authority or delivery-related claim. Check directly with the official organization."),
+            (r"\b(remote access|anydesk|teamviewer|screen sharing|install this app)\b", "It asks for remote access or screen sharing. Do not allow access to an unknown caller."),
+            (r"\b(otp.*(share|send|tell)|share.*otp|send.*otp)\b", "It appears to request an OTP. Never share verification codes with anyone."),
+            (r"\b(account.*(locked|limited|suspended)|reactivate.*account|kyc.*(update|verify))\b", "It claims an account is locked or requires urgent verification. Check only in the official app."),
+            (r"\b(crypto|bitcoin|double your money|guaranteed profit|investment scheme)\b", "It mentions investment or unusually high returns. Guaranteed-profit claims are a serious warning sign."),
         ]
         for pattern, explanation in checks:
             if re.search(pattern, message, re.I): add_finding(explanation)
@@ -233,6 +442,7 @@ class MudassarSecurity(App):
             (r"(بینک|ایزی\s*پیسہ|جاز\s*کیش|رقم|ادائیگی)", "Urdu warning: verify bank or payment requests through the official service."),
             (r"(لنک\s*کھولیں|کلک\s*کریں|تصدیق\s*کریں|ویریفائی)", "Urdu warning: avoid opening links in unexpected messages."),
             (r"(پیسے\s*بھیجیں|فیس\s*جمع|ریفنڈ|یقینی\s*منافع)", "Urdu warning: money, fee, or guaranteed-profit requests need independent checking."),
+            (r"(ریموٹ\s*ایکسیس|اسکرین\s*شیئر|اینی\s*ڈیسک|ٹیم\s*ویور)", "Urdu warning: do not give remote access or screen sharing to an unknown person."),
         ]
         for pattern, explanation in urdu_checks:
             if re.search(pattern, message, re.I): add_finding(explanation)
@@ -278,7 +488,7 @@ class MudassarSecurity(App):
             self.result_label.text = "NO OBVIOUS WARNING SIGNS FOUND"
             self.result_label.color = TEAL
             self.reasons_label.text = "This quick offline check did not find the patterns it looks for. That does NOT prove the message is genuine or the link is safe. Verify unexpected requests through an official channel."
-        self.reasons_label.text += "\n\nIMPORTANT: This is not a live website reputation scan or a guarantee. It may miss scams or flag harmless messages. Do not click suspicious links or share sensitive codes."
+        self.reasons_label.text += "\n\nIMPORTANT: This is an offline warning-sign check, not antivirus software or a live website reputation scan. It cannot prove a message is safe, inspect installed apps, remove malware, clean storage, or block websites. Never share OTPs, PINs, passwords, or allow remote access to unknown callers."
 
 
 if __name__ == "__main__":
