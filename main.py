@@ -208,7 +208,19 @@ class MudassarSecurity(App):
         for pattern, explanation in checks:
             if re.search(pattern, lower):
                 findings.append(explanation)
+        urdu_checks = [
+            (r"(otp|او\s*ٹی\s*پی|تصدیقی\s*کوڈ)", "اپنا OTP کسی کے ساتھ شیئر نہ کریں۔"),
+            (r"(پن\s*کوڈ|پاس\s*ورڈ|خفیہ\s*کوڈ)", "اپنا PIN یا پاس ورڈ کسی کو نہ دیں۔"),
+            (r"(فوراً|فوری|ابھی|آخری\s*موقع|اکاؤنٹ\s*(بند|بلاک|معطل))", "فوری کارروائی یا اکاؤنٹ بند ہونے کی دھمکی خطرے کی علامت ہے۔"),
+            (r"(انعام|مبارک\s*باد|جیت\s*گئے|لاٹری|مفت\s*تحفہ)", "غیر متوقع انعام دھوکے کا لالچ ہو سکتا ہے۔"),
+            (r"(بینک|ایزی\s*پیسہ|جاز\s*کیش|رقم|ادائیگی)", "بینک یا ادائیگی کی درخواست کی سرکاری ذریعے سے تصدیق کریں۔"),
+            (r"(لنک\s*کھولیں|کلک\s*کریں|تصدیق\s*کریں|ویریفائی)", "غیر متوقع پیغام کے لنکس نہ کھولیں۔"),
+            (r"(پیسے\s*بھیجیں|فیس\s*جمع|ریفنڈ|یقینی\s*منافع)", "رقم یا فیس مانگنا خطرے کی علامت ہو سکتا ہے۔"),
+        ]
 
+        for pattern, explanation in urdu_checks:
+            if re.search(pattern, text, re.IGNORECASE):
+                findings.append(explanation)
         urls = re.findall(r"https?://[^\s]+|www\.[^\s]+", text, flags=re.IGNORECASE)
         for raw_url in urls:
             cleaned = raw_url.rstrip(".,);!?]")
