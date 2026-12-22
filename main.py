@@ -7,16 +7,19 @@ from kivy import __version__ as kivy_version
 from kivy.app import App
 from kivy.core.window import Window
 from kivy.clock import Clock
+from kivy.animation import Animation
+from kivy.graphics import Color, Ellipse, Line, PushMatrix, PopMatrix, Rotate
+from kivy.uix.widget import Widget
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
-from kivy.uix.screenmanager import Screen, ScreenManager
+from kivy.uix.screenmanager import Screen, ScreenManager, FadeTransition
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.utils import platform as kivy_platform
 
-APP_VERSION = "2.1.1"
+APP_VERSION = "2.2.0"
 # Cyber / hacker-terminal inspired palette: near-black, neon green, and subtle green panels.
 Window.clearcolor = (0.006, 0.018, 0.012, 1)
 PANEL = (0.018, 0.065, 0.035, 1)
@@ -44,7 +47,63 @@ def make_button(text, callback, color=BLUE, height=54):
                     background_normal="", background_down="", background_color=color,
                     color=WHITE, font_size=dp(15), bold=True)
     button.bind(on_release=callback)
+    base_color = tuple(color)
+    def pulse(_button, *_args):
+        Animation.cancel_all(_button, "background_color")
+        flash = (min(1, base_color[0] + 0.12),
+                 min(1, base_color[1] + 0.18),
+                 min(1, base_color[2] + 0.16), 1)
+        (Animation(background_color=flash, duration=0.10) +
+         Animation(background_color=base_color, duration=0.22)).start(_button)
+    button.bind(on_press=pulse)
     return button
+
+
+class CyberRadar(Widget):
+    """Lightweight animated radar graphic; visual decoration, not a malware scanner."""
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._angle = 0
+        self.bind(pos=self._redraw, size=self._redraw)
+        self._redraw()
+        self._event = Clock.schedule_interval(self._tick, 1 / 30)
+
+    def _tick(self, dt):
+        self._angle = (self._angle + 1.8) % 360
+        # Update only the rotation instruction; avoid rebuilding the whole canvas every frame.
+        if hasattr(self, "_rotate"):
+            self._rotate.angle = self._angle
+        return True
+
+    def _redraw(self, *_):
+        self.canvas.clear()
+        cx, cy = self.center
+        radius = max(dp(28), min(self.width, self.height) * 0.39)
+        with self.canvas:
+            # Soft outer rings.
+            Color(0.02, 0.30, 0.17, 0.22)
+            Line(circle=(cx, cy, radius + dp(13)), width=dp(1))
+            Color(0.08, 0.95, 0.48, 0.72)
+            Line(circle=(cx, cy, radius), width=dp(1.25))
+            Color(0.05, 0.62, 0.72, 0.55)
+            Line(circle=(cx, cy, radius * 0.68), width=dp(1))
+            Color(0.10, 0.75, 0.48, 0.32)
+            Line(circle=(cx, cy, radius * 0.34), width=dp(1))
+            # Crosshair.
+            Color(0.12, 0.70, 0.46, 0.28)
+            Line(points=[cx - radius, cy, cx + radius, cy], width=dp(0.7))
+            Line(points=[cx, cy - radius, cx, cy + radius], width=dp(0.7))
+            # Rotating sweep.
+            PushMatrix()
+            self._rotate = Rotate(angle=self._angle, origin=(cx, cy))
+            Color(0.12, 1.0, 0.55, 0.95)
+            Line(points=[cx, cy, cx, cy + radius], width=dp(2.0))
+            PopMatrix()
+            # Central pulse point.
+            Color(0.12, 1.0, 0.58, 0.95)
+            Ellipse(pos=(cx - dp(5), cy - dp(5)), size=(dp(10), dp(10)))
+            Color(0.12, 1.0, 0.58, 0.20)
+            Ellipse(pos=(cx - dp(12), cy - dp(12)), size=(dp(24), dp(24)))
 
 
 class BaseScreen(Screen):
@@ -74,11 +133,15 @@ class MudassarSecurity(App):
         self.high_risk_count = 0
         self.last_scan_summary = "No messages checked yet."
         self.recent_scans = []
-        self.manager = ScreenManager()
-        for screen in (self.make_home(), self.make_scam_screen(), self.make_dashboard_screen(),
-                       self.make_device_screen(), self.make_privacy_screen(), self.make_permissions_screen(),
-                       self.make_response_screen(), self.make_settings_screen(), self.make_quick_scan_screen(), self.make_about_screen()):
+        self.manager = ScreenManager(transition=FadeTransition(duration=0.28))
+        for screen in (self.make_intro_screen(), self.make_home(), self.make_scam_screen(),
+                       self.make_dashboard_screen(), self.make_device_screen(), self.make_privacy_screen(),
+                       self.make_permissions_screen(), self.make_response_screen(),
+                       self.make_settings_screen(), self.make_quick_scan_screen(), self.make_about_screen()):
             self.manager.add_widget(screen)
+        self.manager.current = "intro"
+        Clock.schedule_once(lambda _dt: self.open_screen("home")
+                            if self.manager.current == "intro" else None, 4.2)
         return self.manager
 
     def go_home(self):
@@ -89,21 +152,67 @@ class MudassarSecurity(App):
         if name == "dashboard":
             self.refresh_dashboard()
 
+    def make_intro_screen(self):
+        s = BaseScreen(name="intro")
+        s.add_heading("MUDASSAR SECURITY PRO", "INITIALIZING CYBER DEFENSE INTERFACE")
+        s.body.add_widget(CyberRadar(size_hint_y=None, height=dp(230)))
+        s.body.add_widget(make_label("SECURE CONNECTION  •  LOCAL CHECKER READY", 14, TEAL, bold=True))
+        self.intro_status = make_label("BOOT SEQUENCE: STARTING...", 13, MUTED)
+        s.body.add_widget(self.intro_status)
+        boot_lines = [
+            "BOOT SEQUENCE: LOADING INTERFACE...",
+            "RADAR MODULE: ONLINE...",
+            "PRIVACY MODULE: READY...",
+            "SCAM CHECKER: READY...",
+            "SYSTEM READY  •  WELCOME"
+        ]
+        def advance_boot(index=0):
+            if index < len(boot_lines) and self.manager.current == "intro":
+                self.intro_status.text = boot_lines[index]
+                Clock.schedule_once(lambda _dt: advance_boot(index + 1), 0.62)
+        Clock.schedule_once(lambda _dt: advance_boot(), 0.35)
+        s.body.add_widget(make_button("ENTER SECURITY CENTER", lambda *_: self.open_screen("home"), TEAL, 58))
+        s.body.add_widget(make_label(
+            "Animated interface only. Security checks run only when you start the relevant feature.",
+            12, MUTED
+        ))
+        return s
+
     def make_home(self):
         s = BaseScreen(name="home")
-        s.add_heading("MUDASSAR SECURITY PRO", "Offline scam, phishing and privacy safety assistant")
-        s.body.add_widget(make_label("Protect yourself from suspicious messages, fake links, and common online scams.", 16))
-        s.body.add_widget(make_button("SCAM & LINK CHECKER", lambda *_: self.open_screen("scam"), TEAL, 62))
-        s.body.add_widget(make_button("⚡ QUICK SECURITY SCAN", lambda *_: self.start_quick_scan(), (0.08, 0.42, 0.16, 1), 62))
-        s.body.add_widget(make_button("SECURITY DASHBOARD", lambda *_: self.open_screen("dashboard")))
-        s.body.add_widget(make_button("DEVICE INFORMATION", lambda *_: self.open_screen("device")))
-        s.body.add_widget(make_button("PRIVACY & OTP PROTECTION", lambda *_: self.open_screen("privacy")))
-        s.body.add_widget(make_button("APP PERMISSIONS & SAFETY", lambda *_: self.open_screen("permissions")))
-        s.body.add_widget(make_button("SCAM EMERGENCY GUIDE", lambda *_: self.open_screen("response")))
-        s.body.add_widget(make_button("SETTINGS", lambda *_: self.open_screen("settings")))
-        s.body.add_widget(make_button("ABOUT APP", lambda *_: self.open_screen("about")))
-        s.body.add_widget(make_label("Privacy first: message analysis happens on this device; message text is not uploaded by this checker.", 13, MUTED))
-        s.body.add_widget(make_label("Safety note: this is a security-awareness checker, not a full antivirus. It does not scan installed apps or clean files.", 13, MUTED))
+        s.add_heading("MUDASSAR SECURITY PRO", "CYBER DEFENSE CENTER  •  VERSION " + APP_VERSION)
+        s.body.add_widget(CyberRadar(size_hint_y=None, height=dp(175)))
+        s.body.add_widget(make_label("● SYSTEM INTERFACE ONLINE", 14, TEAL, 30, True))
+        s.body.add_widget(make_label(
+            "Choose a security module. Each module opens with a smooth transition.",
+            14, MUTED
+        ))
+        s.body.add_widget(make_button("⚡ START QUICK SECURITY CHECK", lambda *_: self.start_quick_scan(), TEAL, 60))
+
+        # Eight core modules, each with its own accent pulse when tapped.
+        modules = [
+            ("01  SCAM & LINK CHECKER", "scam", (0.08, 0.48, 0.30, 1)),
+            ("02  SECURITY DASHBOARD", "dashboard", (0.04, 0.40, 0.52, 1)),
+            ("03  DEVICE INFORMATION", "device", (0.12, 0.34, 0.60, 1)),
+            ("04  PRIVACY & OTP PROTECTION", "privacy", (0.28, 0.30, 0.62, 1)),
+            ("05  APP PERMISSIONS & SAFETY", "permissions", (0.05, 0.50, 0.48, 1)),
+            ("06  SCAM EMERGENCY GUIDE", "response", (0.62, 0.22, 0.18, 1)),
+            ("07  SETTINGS", "settings", (0.42, 0.34, 0.12, 1)),
+            ("08  ABOUT MUDASSAR SECURITY", "about", (0.30, 0.38, 0.48, 1)),
+        ]
+        for label, screen_name, accent in modules:
+            s.body.add_widget(make_button(
+                label, lambda *_args, name=screen_name: self.open_screen(name),
+                accent, 54
+            ))
+        s.body.add_widget(make_label(
+            "PRIVACY FIRST  •  MESSAGE CHECKS RUN LOCALLY",
+            12, MUTED
+        ))
+        s.body.add_widget(make_label(
+            "This is a security-awareness assistant, not a full antivirus. It does not scan installed apps or clean private files.",
+            12, AMBER
+        ))
         return s
 
     def make_quick_scan_screen(self):
@@ -148,7 +257,7 @@ class MudassarSecurity(App):
         total = len(self._quick_scan_checks)
         if self._quick_scan_step < total:
             self.quick_scan_progress.text = (
-                f"Checking {self._quick_scan_step + 1} of {total}...\\n"
+                f"Checking {self._quick_scan_step + 1} of {total}...\n"
                 + self._quick_scan_checks[self._quick_scan_step]
             )
             return True
@@ -191,7 +300,7 @@ class MudassarSecurity(App):
         self.quick_scan_status.text = "BASIC CHECK COMPLETE"
         self.quick_scan_status.color = TEAL
         self.quick_scan_progress.text = "4 of 4 checks completed."
-        self.quick_scan_results.text = "\\n".join(details)
+        self.quick_scan_results.text = "\n".join(details)
         return False
 
     def open_play_protect(self, *_):
