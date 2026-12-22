@@ -20,7 +20,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.utils import platform as kivy_platform
 
-APP_VERSION = "2.4.0"
+APP_VERSION = "2.5.0"
 # Cyber / hacker-terminal inspired palette: near-black, neon green, and subtle green panels.
 Window.clearcolor = (0.006, 0.018, 0.012, 1)
 PANEL = (0.018, 0.065, 0.035, 1)
@@ -206,7 +206,7 @@ class BaseScreen(Screen):
             self.body.add_widget(make_label(subtitle, 14, MUTED))
 
     def add_back(self, app):
-        self.outer.add_widget(make_button("⌂  BACK TO SECURITY CENTER", lambda *_: app.go_home(), PANEL, 50))
+        self.outer.add_widget(make_button("< BACK TO SECURITY CENTER", lambda *_: app.go_home(), PANEL, 50))
 
 
 class MudassarSecurity(App):
@@ -268,7 +268,7 @@ class MudassarSecurity(App):
 
         # Branded animated shield instead of the old radar graphic.
         s.body.add_widget(ShieldCore(size_hint_y=None, height=dp(170)))
-        s.body.add_widget(make_label("◆  SECURITY CENTER ONLINE  ◆", 15, TEAL, 30, True))
+        s.body.add_widget(make_label("[+] SECURITY CENTER ONLINE [+]", 15, TEAL, 30, True))
 
         status = BoxLayout(orientation="horizontal", size_hint_y=None,
                            height=dp(86), spacing=dp(8), padding=dp(10))
@@ -277,20 +277,20 @@ class MudassarSecurity(App):
             status_bg = RoundedRectangle(pos=status.pos, size=status.size, radius=[dp(12)])
         status.bind(pos=lambda obj, val: setattr(status_bg, "pos", val),
                     size=lambda obj, val: setattr(status_bg, "size", val))
-        status.add_widget(make_label("🛡  APP STATUS\nREADY", 14, TEAL, bold=True))
+        status.add_widget(make_label("[SECURE] APP STATUS\nREADY", 14, TEAL, bold=True))
         status.add_widget(make_label("LOCAL CHECKS ONLY\nNo fake protection score", 13, MUTED, bold=True))
         s.body.add_widget(status)
 
         s.body.add_widget(make_label("SELECT A SECURITY MODULE", 16, WHITE, 32, True))
         modules = [
-            ("⛨\nSCAM & LINK CHECKER", "scam", (1.00, .16, .24, 1)),
-            ("◈\nSECURITY DASHBOARD", "dashboard", (.02, .55, 1.00, 1)),
-            ("▣\nDEVICE INFORMATION", "device", (.12, .92, .28, 1)),
-            ("◉\nPRIVACY & OTP", "privacy", (.72, .22, 1.00, 1)),
-            ("▤\nAPP PERMISSIONS", "permissions", (1.00, .58, .08, 1)),
-            ("⚠\nSCAM EMERGENCY GUIDE", "response", (.05, .85, .92, 1)),
-            ("⚙\nSECURITY SETTINGS", "settings", (.62, .48, 1.00, 1)),
-            ("ⓘ\nABOUT THIS APP", "about", (.12, .95, .52, 1)),
+            ("[01]\nSCAM & LINK CHECKER", "scam", (1.00, .16, .24, 1)),
+            ("[02]\nSECURITY DASHBOARD", "dashboard", (.02, .55, 1.00, 1)),
+            ("[03]\nDEVICE INFORMATION", "device", (.12, .92, .28, 1)),
+            ("[04]\nPRIVACY & OTP", "privacy", (.72, .22, 1.00, 1)),
+            ("[05]\nAPP PERMISSIONS", "permissions", (1.00, .58, .08, 1)),
+            ("[06]\nSCAM EMERGENCY GUIDE", "response", (.05, .85, .92, 1)),
+            ("[07]\nSECURITY SETTINGS", "settings", (.62, .48, 1.00, 1)),
+            ("[08]\nABOUT THIS APP", "about", (.12, .95, .52, 1)),
         ]
         deck = GridLayout(cols=2, spacing=dp(9), size_hint_y=None,
                           row_default_height=dp(112), row_force_default=True)
@@ -490,24 +490,75 @@ class MudassarSecurity(App):
 
     def make_permissions_screen(self):
         s = BaseScreen(name="permissions")
-        s.add_heading("APP PERMISSIONS & SAFETY", "Review permissions carefully; this app does not secretly inspect other apps.")
-        s.body.add_widget(make_label("PERMISSION CHECKLIST", 17, TEAL, 32, True))
-        items = [
-            "Camera: allow only when an app feature genuinely needs it.",
-            "Microphone: deny for apps that do not need audio recording.",
-            "Location: prefer 'only while using' or deny when unnecessary.",
-            "Contacts, SMS and call logs: be extra cautious; many apps do not need them.",
-            "Photos and files: choose limited access where Android offers it.",
-            "Accessibility and notification access: grant only to trusted apps you understand.",
-            "Install unknown apps: keep disabled unless there is a specific trusted need.",
+        s.add_heading("APP PERMISSIONS CENTER", "Live permission status for this app")
+        s.body.add_widget(make_label(
+            "This page reports permissions requested by Mudassar Security Pro itself. It does not inspect permissions of other apps.",
+            13, MUTED
+        ))
+        self.permission_status_label = make_label("Checking permissions...", 15, WHITE)
+        s.body.add_widget(self.permission_status_label)
+        s.body.add_widget(make_button("REFRESH PERMISSION STATUS", self.refresh_permission_status, TEAL, 54))
+        s.body.add_widget(make_label("ANDROID PRIVACY GUIDANCE", 17, TEAL, 32, True))
+        tips = [
+            "Camera and microphone: keep denied unless a feature genuinely needs them.",
+            "Location: allow only while using an app when it is necessary.",
+            "Contacts, SMS and call logs: do not grant without a clear need.",
+            "Photos and files: prefer Android's limited photo/file access options.",
+            "Accessibility and notification access: grant only to trusted apps for a clear purpose.",
+            "Install unknown apps: keep disabled unless you deliberately trust the source."
         ]
-        for item in items:
-            s.body.add_widget(make_label("• " + item, 14))
+        for tip in tips:
+            s.body.add_widget(make_label("• " + tip, 14))
         s.body.add_widget(make_button("OPEN ANDROID APP SETTINGS", self.open_android_app_settings, TEAL, 54))
         s.body.add_widget(make_button("OPEN THIS APP'S SETTINGS", self.open_this_app_settings, PANEL, 50))
-        s.body.add_widget(make_label("Android controls what this app can view. This screen gives guidance and opens system settings; it does not change permissions automatically or scan all installed apps.", 13, MUTED))
+        s.body.add_widget(make_label(
+            "No permission is requested just to make this app appear secure. If Android reports that no permissions are required, that is a valid and privacy-friendly result.",
+            13, MUTED
+        ))
         s.add_back(self)
+        Clock.schedule_once(lambda _dt: self.refresh_permission_status(), 0.2)
         return s
+
+    def refresh_permission_status(self, *_):
+        if not hasattr(self, "permission_status_label"):
+            return
+        if kivy_platform != "android":
+            self.permission_status_label.text = "Permission status is available on Android devices only."
+            return
+        try:
+            from jnius import autoclass
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            PackageManager = autoclass("android.content.pm.PackageManager")
+            activity = PythonActivity.mActivity
+            package_name = str(activity.getPackageName())
+            info = activity.getPackageManager().getPackageInfo(package_name, 4096)  # GET_PERMISSIONS
+            requested = info.requestedPermissions
+            if requested is None or len(requested) == 0:
+                self.permission_status_label.text = "APP PERMISSION STATUS\nNo runtime permissions requested by this app.\nStatus: NOT REQUIRED"
+                self.permission_status_label.color = TEAL
+                return
+            lines = ["APP PERMISSION STATUS"]
+            granted_count = 0
+            for permission in requested:
+                permission_name = str(permission)
+                try:
+                    granted = activity.checkSelfPermission(permission_name) == PackageManager.PERMISSION_GRANTED
+                except Exception:
+                    granted = activity.getPackageManager().checkPermission(permission_name, package_name) == PackageManager.PERMISSION_GRANTED
+                state = "GRANTED" if granted else "NOT GRANTED"
+                if granted:
+                    granted_count += 1
+                short_name = permission_name.split(".")[-1]
+                lines.append(short_name + ": " + state)
+            lines.append("\nGranted: " + str(granted_count) + " / " + str(len(requested)))
+            self.permission_status_label.text = "\n".join(lines)
+            self.permission_status_label.color = TEAL if granted_count == len(requested) else AMBER
+        except Exception as exc:
+            self.permission_status_label.text = (
+                "Could not read permission status in this Android build.\n"
+                "Open this app's Android settings to review permissions.\nDetails: " + str(exc)
+            )
+            self.permission_status_label.color = AMBER
 
     def open_android_app_settings(self, *_):
         if kivy_platform != "android":
