@@ -1,6 +1,8 @@
 import re
 import platform
 import sys
+import os
+from kivy.storage.jsonstore import JsonStore
 from urllib.parse import urlparse
 
 from kivy import __version__ as kivy_version
@@ -20,8 +22,9 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.utils import platform as kivy_platform
 
-APP_VERSION = "2.5.0"
+APP_VERSION = "5.0.0"
 # Cyber / hacker-terminal inspired palette: near-black, neon green, and subtle green panels.
+FONT_PATH = "Roboto"
 Window.clearcolor = (0.006, 0.018, 0.012, 1)
 PANEL = (0.018, 0.065, 0.035, 1)
 TEAL = (0.20, 1.00, 0.38, 1)       # neon green headings and primary actions
@@ -33,7 +36,7 @@ AMBER = (1.00, 0.72, 0.16, 1)
 
 
 def make_label(text, size=16, color=WHITE, height=None, bold=False):
-    label = Label(text=text, font_size=dp(size), color=color, bold=bold,
+    label = Label(text=text, font_name=FONT_PATH, font_size=dp(size), color=color, bold=bold,
                   halign="left", valign="middle", size_hint_y=None)
     if height is not None:
         label.height = dp(height)
@@ -46,7 +49,7 @@ def make_label(text, size=16, color=WHITE, height=None, bold=False):
 def make_button(text, callback, color=BLUE, height=54):
     button = Button(text=text, size_hint_y=None, height=dp(height),
                     background_normal="", background_down="", background_color=color,
-                    color=WHITE, font_size=dp(15), bold=True)
+                    color=WHITE, font_name=FONT_PATH, font_size=dp(15), bold=True)
     button.bind(on_release=callback)
     base_color = tuple(color)
     def pulse(_button, *_args):
@@ -108,115 +111,216 @@ class CyberRadar(Widget):
 
 
 class ShieldCore(Widget):
-    """Animated shield emblem for the cyber home screen; decorative only."""
+    """Multi-layer animated shield emblem; all effects are decorative, not a device scan."""
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self._phase = 0
+        self._phase = 0.0
         self.bind(pos=self._redraw, size=self._redraw)
         self._redraw()
-        Clock.schedule_interval(self._tick, 1 / 24)
+        Clock.schedule_interval(self._tick, 1 / 30)
 
     def _tick(self, dt):
-        self._phase = (self._phase + 2.0) % 360
+        self._phase = (self._phase + 2.4) % 360
         self._redraw()
         return True
 
     def _redraw(self, *_):
+        import math
         self.canvas.clear()
         cx, cy = self.center
-        r = min(self.width, self.height) * 0.34
-        pulse = 0.92 + 0.08 * __import__('math').sin(__import__('math').radians(self._phase * 2))
+        r = max(dp(18), min(self.width, self.height) * 0.29)
+        wave = (math.sin(math.radians(self._phase * 2)) + 1) / 2
+        pulse = 0.88 + 0.12 * wave
         with self.canvas:
-            Color(0.0, 0.55, 0.95, 0.12)
-            Line(circle=(cx, cy, r * 1.55), width=dp(2))
-            Color(0.0, 0.85, 1.0, 0.22)
-            Line(circle=(cx, cy, r * 1.34), width=dp(1.2))
+            # Three breathing rings and a rotating orbit create a stronger cyber effect.
+            Color(0.0, 0.72, 1.0, 0.10 + 0.12 * wave)
+            Line(circle=(cx, cy, r * (1.72 + .06 * wave)), width=dp(2.2))
+            Color(0.0, 0.88, 1.0, 0.22 + 0.18 * wave)
+            Line(circle=(cx, cy, r * 1.43), width=dp(1.4))
+            Color(0.08, 1.0, 0.55, 0.52)
+            Line(circle=(cx, cy, r * 1.13), width=dp(1.0))
+            # Rotating orbit dot.
             PushMatrix()
             self._orbit = Rotate(angle=self._phase, origin=(cx, cy))
-            Color(0.0, 0.95, 1.0, 0.75)
-            Ellipse(pos=(cx + r * 1.30 - dp(4), cy - dp(4)), size=(dp(8), dp(8)))
+            Color(0.0, 1.0, 1.0, 1)
+            Ellipse(pos=(cx + r * 1.43 - dp(4), cy - dp(4)), size=(dp(8), dp(8)))
+            Color(0.0, 1.0, 1.0, .35)
+            Ellipse(pos=(cx + r * 1.43 - dp(8), cy - dp(8)), size=(dp(16), dp(16)))
             PopMatrix()
-            Color(0.02, 0.42, 1.0, 0.18)
-            Line(points=[cx, cy + r * pulse, cx + r * .72, cy + r * .48,
-                         cx + r * .62, cy - r * .55, cx, cy - r * 1.02,
-                         cx - r * .62, cy - r * .55, cx - r * .72, cy + r * .48,
-                         cx, cy + r * pulse], width=dp(5), close=False)
-            Color(0.0, 0.78, 1.0, 0.95)
-            Line(points=[cx, cy + r * pulse, cx + r * .72, cy + r * .48,
-                         cx + r * .62, cy - r * .55, cx, cy - r * 1.02,
-                         cx - r * .62, cy - r * .55, cx - r * .72, cy + r * .48,
-                         cx, cy + r * pulse], width=dp(2.1))
-            Color(0.08, 0.95, 0.48, 0.95)
+            # Shield outline with soft neon halo.
+            points = [cx, cy + r * pulse, cx + r * .72, cy + r * .48,
+                      cx + r * .62, cy - r * .55, cx, cy - r * 1.02,
+                      cx - r * .62, cy - r * .55, cx - r * .72, cy + r * .48,
+                      cx, cy + r * pulse]
+            Color(0.0, 0.48, 1.0, .20 + .12 * wave)
+            Line(points=points, width=dp(9))
+            Color(0.0, 0.82, 1.0, .98)
+            Line(points=points, width=dp(2.6))
+            # Animated horizontal scan beam across the shield.
+            scan_y = cy - r * .72 + (self._phase / 360.0) * r * 1.44
+            Color(0.10, 1.0, .58, .72)
+            Line(points=[cx-r*.53, scan_y, cx+r*.53, scan_y], width=dp(1.7))
+            # Check mark.
+            Color(0.08, 1.0, .50, 1)
             Line(points=[cx - r * .34, cy - r * .02, cx - r * .08, cy - r * .30,
-                         cx + r * .40, cy + r * .28], width=dp(3.2))
+                         cx + r * .40, cy + r * .28], width=dp(3.5))
+            # Center pulse.
+            Color(.10, 1.0, .60, .18 + .22 * wave)
+            Ellipse(pos=(cx-dp(13), cy-dp(13)), size=(dp(26), dp(26)))
 
 
 class NeonCardButton(Button):
-    """Two-line feature card with an animated neon border."""
+    """Neon feature card with a gentle breathing glow and a stronger press flash."""
     def __init__(self, accent, **kwargs):
         self.accent = accent
+        self._phase = 0.0
         super().__init__(**kwargs)
         self.background_normal = ""
         self.background_down = ""
-        self.background_color = (0.018, 0.045, 0.075, 1)
+        self.background_color = (0.006, 0.025, 0.035, 1)
         self.color = WHITE
         self.bold = True
+        self.font_name = FONT_PATH
         self.font_size = dp(14)
         self.halign = "center"
         self.valign = "middle"
         self.bind(pos=self._draw_border, size=self._draw_border)
         self._draw_border()
         self.bind(on_press=self._pulse)
+        Clock.schedule_interval(self._breathe, 1 / 12)
+
+    def _breathe(self, dt):
+        import math
+        self._phase = (self._phase + 3.0) % 360
+        self._draw_border()
+        return True
 
     def _draw_border(self, *_):
+        import math
         self.canvas.after.clear()
+        wave = (math.sin(math.radians(self._phase)) + 1) / 2
         with self.canvas.after:
-            Color(self.accent[0], self.accent[1], self.accent[2], 0.24)
-            Line(rounded_rectangle=(self.x + dp(2), self.y + dp(2),
-                                   max(dp(1), self.width - dp(4)),
-                                   max(dp(1), self.height - dp(4)), dp(13)), width=dp(5))
-            Color(*self.accent)
-            Line(rounded_rectangle=(self.x + dp(2), self.y + dp(2),
-                                   max(dp(1), self.width - dp(4)),
-                                   max(dp(1), self.height - dp(4)), dp(13)), width=dp(1.25))
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.16 + .22 * wave)
+            Line(rounded_rectangle=(self.x + dp(1), self.y + dp(1),
+                                   max(dp(1), self.width - dp(2)),
+                                   max(dp(1), self.height - dp(2)), dp(14)), width=dp(8))
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.72 + .28 * wave)
+            Line(rounded_rectangle=(self.x + dp(3), self.y + dp(3),
+                                   max(dp(1), self.width - dp(6)),
+                                   max(dp(1), self.height - dp(6)), dp(12)), width=dp(1.6))
 
     def _pulse(self, *_):
         Animation.cancel_all(self, "background_color")
-        glow = (min(1, self.accent[0] * .42 + .06),
-                min(1, self.accent[1] * .42 + .06),
-                min(1, self.accent[2] * .42 + .06), 1)
-        (Animation(background_color=glow, duration=.12) +
-         Animation(background_color=(.018, .045, .075, 1), duration=.32)).start(self)
+        glow = (min(1, self.accent[0] * .62 + .08),
+                min(1, self.accent[1] * .62 + .08),
+                min(1, self.accent[2] * .62 + .08), 1)
+        (Animation(background_color=glow, duration=.10) +
+         Animation(background_color=(.006, .025, .035, 1), duration=.42)).start(self)
+
+
+class ModuleBadge(Widget):
+    """Animated module emblem used on feature pages; visual only."""
+    def __init__(self, symbol="01", accent=TEAL, **kwargs):
+        super().__init__(**kwargs)
+        self.symbol = symbol
+        self.accent = accent
+        self.phase = 0.0
+        self.caption = Label(text=symbol, font_name=FONT_PATH, font_size=dp(25),
+                             bold=True, color=WHITE, halign="center", valign="middle")
+        self.add_widget(self.caption)
+        self.bind(pos=self._layout, size=self._layout)
+        self._layout()
+        Clock.schedule_interval(self._animate, 1 / 24)
+
+    def _layout(self, *_):
+        self.caption.pos = self.pos
+        self.caption.size = self.size
+        self.caption.text_size = self.size
+        self._draw()
+
+    def _animate(self, dt):
+        self.phase = (self.phase + 2.0) % 360
+        self._draw()
+        return True
+
+    def _draw(self):
+        self.canvas.before.clear()
+        cx, cy = self.center
+        radius = max(dp(12), min(self.width, self.height) * 0.32)
+        pulse = 0.94 + 0.06 * __import__("math").sin(__import__("math").radians(self.phase * 2))
+        with self.canvas.before:
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.12)
+            Ellipse(pos=(cx-radius*1.48, cy-radius*1.48), size=(radius*2.96, radius*2.96))
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.9)
+            Line(circle=(cx, cy, radius*pulse), width=dp(2))
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.38)
+            Line(circle=(cx, cy, radius*1.24), width=dp(1))
 
 
 class BaseScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.outer = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(10))
+        self.outer = BoxLayout(orientation="vertical", padding=dp(12), spacing=dp(8))
         self.add_widget(self.outer)
-        scroll = ScrollView(do_scroll_x=False)
-        self.body = BoxLayout(orientation="vertical", spacing=dp(10), size_hint_y=None, padding=(0, 0, 0, dp(8)))
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
+        self.body = BoxLayout(orientation="vertical", spacing=dp(12), size_hint_y=None,
+                              padding=(0, dp(2), 0, dp(10)))
         self.body.bind(minimum_height=self.body.setter("height"))
         scroll.add_widget(self.body)
         self.outer.add_widget(scroll)
 
     def add_heading(self, title, subtitle=None):
-        self.body.add_widget(make_label(title, 23, TEAL, 44, True))
+        modules = {
+            "scam": ("01", (1.0, .16, .24, 1)),
+            "dashboard": ("02", (.02, .55, 1.0, 1)),
+            "device": ("03", (.12, .92, .28, 1)),
+            "privacy": ("04", (.72, .22, 1.0, 1)),
+            "permissions": ("05", (1.0, .58, .08, 1)),
+            "response": ("06", (.05, .85, .92, 1)),
+            "settings": ("07", (.62, .48, 1.0, 1)),
+            "about": ("08", (.12, .95, .52, 1)),
+            "quickscan": ("Q", TEAL),
+            "intro": ("MS", TEAL),
+        }
+        symbol, accent = modules.get(self.name, ("MS", TEAL))
+        hero = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(116),
+                         spacing=dp(10), padding=dp(8))
+        with hero.canvas.before:
+            Color(.012, .055, .075, 1)
+            bg = RoundedRectangle(pos=hero.pos, size=hero.size, radius=[dp(14)])
+        hero.bind(pos=lambda obj, val: setattr(bg, "pos", val),
+                  size=lambda obj, val: setattr(bg, "size", val))
+        hero.add_widget(ModuleBadge(symbol, accent, size_hint_x=None, width=dp(104)))
+        text_box = BoxLayout(orientation="vertical", spacing=dp(3))
+        text_box.add_widget(make_label(title, 19, accent, bold=True))
         if subtitle:
-            self.body.add_widget(make_label(subtitle, 14, MUTED))
+            text_box.add_widget(make_label(subtitle, 13, MUTED))
+        hero.add_widget(text_box)
+        self.body.add_widget(hero)
 
     def add_back(self, app):
-        self.outer.add_widget(make_button("< BACK TO SECURITY CENTER", lambda *_: app.go_home(), PANEL, 50))
+        # Persistent app navigation, similar to a native security product bottom bar.
+        nav = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(58), spacing=dp(5), padding=(dp(3), dp(3)))
+        items = [("⌂\nHOME", "home"), ("⌕\nCHECK", "scam"), ("▥\nDASH", "dashboard"), ("⚙\nSETTINGS", "settings")]
+        for caption, target in items:
+            nav.add_widget(make_button(caption, lambda *_args, name=target: app.open_screen(name), PANEL, 52))
+        self.outer.add_widget(nav)
+        self.outer.add_widget(make_button("‹  BACK TO SECURITY CENTER", lambda *_: app.go_home(), (0.015, .10, .075, 1), 42))
 
 
 class MudassarSecurity(App):
     def build(self):
-        self.scan_count = 0
-        self.warning_count = 0
-        self.high_risk_count = 0
-        self.last_scan_summary = "No messages checked yet."
-        self.recent_scans = []
-        self.manager = ScreenManager(transition=FadeTransition(duration=0.28))
+        global FONT_PATH
+        FONT_PATH = self.find_urdu_font()
+        self.history_store = JsonStore(os.path.join(self.user_data_dir, "security_history.json"))
+        saved = self.history_store.get("stats") if self.history_store.exists("stats") else {}
+        self.scan_count = int(saved.get("scan_count", 0))
+        self.warning_count = int(saved.get("warning_count", 0))
+        self.high_risk_count = int(saved.get("high_risk_count", 0))
+        self.last_scan_summary = saved.get("last_scan_summary", "No messages checked yet.")
+        self.recent_scans = list(saved.get("recent_scans", []))[:5]
+        Window.softinput_mode = "below_target"
+        self.manager = ScreenManager(transition=FadeTransition(duration=0.32))
         for screen in (self.make_intro_screen(), self.make_home(), self.make_scam_screen(),
                        self.make_dashboard_screen(), self.make_device_screen(), self.make_privacy_screen(),
                        self.make_permissions_screen(), self.make_response_screen(),
@@ -225,6 +329,28 @@ class MudassarSecurity(App):
         # Launch directly into the approved cyber dashboard (no old intro/radar screen).
         self.manager.current = "home"
         return self.manager
+
+    def find_urdu_font(self):
+        # Prefer Android's bundled Noto Arabic fonts to avoid missing Urdu glyph boxes.
+        candidates = [
+            "/system/fonts/NotoNaskhArabicUI-Regular.ttf",
+            "/system/fonts/NotoSansArabicUI-Regular.ttf",
+            "/system/fonts/NotoNaskhArabic-Regular.ttf",
+            "/system/fonts/NotoSansArabic-Regular.ttf",
+            "/system/fonts/DroidSansArabic.ttf",
+        ]
+        for path in candidates:
+            if os.path.isfile(path):
+                return path
+        return "Roboto"
+
+    def save_history(self):
+        self.history_store.put("stats",
+            scan_count=self.scan_count,
+            warning_count=self.warning_count,
+            high_risk_count=self.high_risk_count,
+            last_scan_summary=self.last_scan_summary,
+            recent_scans=self.recent_scans[:5])
 
     def go_home(self):
         self.manager.current = "home"
@@ -262,58 +388,84 @@ class MudassarSecurity(App):
 
     def make_home(self):
         s = BaseScreen(name="home")
-        s.outer.padding = [dp(12), dp(12), dp(12), dp(10)]
-        s.outer.spacing = dp(7)
-        s.add_heading("MUDASSAR SECURITY PRO", "CYBER DEFENSE CENTER  •  VERSION " + APP_VERSION)
+        s.outer.padding = [dp(10), dp(9), dp(10), dp(8)]
+        s.outer.spacing = dp(6)
 
-        # Branded animated shield instead of the old radar graphic.
-        s.body.add_widget(ShieldCore(size_hint_y=None, height=dp(170)))
-        s.body.add_widget(make_label("[+] SECURITY CENTER ONLINE [+]", 15, TEAL, 30, True))
+        # Brand bar
+        brand = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(54), spacing=dp(8), padding=(dp(5), dp(2)))
+        brand.add_widget(make_label("◈", 29, TEAL, 44, True))
+        brand_text = BoxLayout(orientation="vertical", spacing=0)
+        brand_text.add_widget(make_label("MUDASSAR SECURITY PRO", 17, WHITE, 25, True))
+        brand_text.add_widget(make_label("CYBER DEFENSE CENTER  •  v" + APP_VERSION, 10, MUTED, 18, True))
+        brand.add_widget(brand_text)
+        brand.add_widget(make_button("⚙", lambda *_: self.open_screen("settings"), PANEL, 42))
+        s.body.add_widget(brand)
 
-        status = BoxLayout(orientation="horizontal", size_hint_y=None,
-                           height=dp(86), spacing=dp(8), padding=dp(10))
+        # Animated shield hero and live status
+        hero = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(218), spacing=dp(1), padding=(dp(6), dp(2)))
+        hero.add_widget(ShieldCore(size_hint_y=None, height=dp(158)))
+        hero.add_widget(make_label("◉  SECURITY CENTER ONLINE  ◉", 14, TEAL, 30, True))
+        s.body.add_widget(hero)
+
+        status = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(76), spacing=dp(7), padding=dp(10))
         with status.canvas.before:
-            Color(0.015, 0.10, 0.075, 1)
-            status_bg = RoundedRectangle(pos=status.pos, size=status.size, radius=[dp(12)])
+            Color(.012, .105, .075, 1)
+            status_bg = RoundedRectangle(pos=status.pos, size=status.size, radius=[dp(14)])
         status.bind(pos=lambda obj, val: setattr(status_bg, "pos", val),
                     size=lambda obj, val: setattr(status_bg, "size", val))
-        status.add_widget(make_label("[SECURE] APP STATUS\nREADY", 14, TEAL, bold=True))
-        status.add_widget(make_label("LOCAL CHECKS ONLY\nNo fake protection score", 13, MUTED, bold=True))
+        left = BoxLayout(orientation="vertical", spacing=dp(1))
+        left.add_widget(make_label("● SYSTEM STATUS", 12, TEAL, 20, True))
+        left.add_widget(make_label("READY  •  ALL MODULES", 13, WHITE, 22, True))
+        right = BoxLayout(orientation="vertical", spacing=dp(1))
+        right.add_widget(make_label("LOCAL PROTECTION TOOLS", 11, MUTED, 20, True))
+        right.add_widget(make_label("No fake scan / score", 12, AMBER, 22, True))
+        status.add_widget(left); status.add_widget(right)
         s.body.add_widget(status)
 
-        s.body.add_widget(make_label("SELECT A SECURITY MODULE", 16, WHITE, 32, True))
+        s.body.add_widget(make_label("▣  SECURITY MODULES", 16, WHITE, 32, True))
         modules = [
-            ("[01]\nSCAM & LINK CHECKER", "scam", (1.00, .16, .24, 1)),
-            ("[02]\nSECURITY DASHBOARD", "dashboard", (.02, .55, 1.00, 1)),
-            ("[03]\nDEVICE INFORMATION", "device", (.12, .92, .28, 1)),
-            ("[04]\nPRIVACY & OTP", "privacy", (.72, .22, 1.00, 1)),
-            ("[05]\nAPP PERMISSIONS", "permissions", (1.00, .58, .08, 1)),
-            ("[06]\nSCAM EMERGENCY GUIDE", "response", (.05, .85, .92, 1)),
-            ("[07]\nSECURITY SETTINGS", "settings", (.62, .48, 1.00, 1)),
-            ("[08]\nABOUT THIS APP", "about", (.12, .95, .52, 1)),
+            ("🔗", "SCAM & LINK CHECKER", "scam", (1.00, .12, .23, 1)),
+            ("◉", "SECURITY DASHBOARD", "dashboard", (.02, .55, 1.00, 1)),
+            ("▣", "DEVICE INFORMATION", "device", (.12, .92, .28, 1)),
+            ("◈", "PRIVACY & OTP", "privacy", (.72, .22, 1.00, 1)),
+            ("⌘", "APP PERMISSIONS", "permissions", (1.00, .58, .08, 1)),
+            ("⚠", "EMERGENCY GUIDE", "response", (.05, .85, .92, 1)),
+            ("⚙", "SECURITY SETTINGS", "settings", (.62, .48, 1.00, 1)),
+            ("ⓘ", "ABOUT THIS APP", "about", (.12, .95, .52, 1)),
         ]
         deck = GridLayout(cols=2, spacing=dp(9), size_hint_y=None,
-                          row_default_height=dp(112), row_force_default=True)
+                          row_default_height=dp(122), row_force_default=True)
         deck.bind(minimum_height=deck.setter("height"))
-        for title, screen_name, accent in modules:
+        for symbol, title, target, accent in modules:
             card = NeonCardButton(
-                accent, text=title,
-                size_hint_y=None, height=dp(112),
-                on_release=lambda *_args, name=screen_name: self.open_screen(name)
+                accent, text=symbol + "\n" + title,
+                size_hint_y=None, height=dp(122),
+                on_release=lambda *_args, name=target: self.open_screen(name)
             )
+            card.font_size = dp(14)
             deck.add_widget(card)
         s.body.add_widget(deck)
 
-        s.body.add_widget(make_label("LIVE ACTIVITY LOG", 16, TEAL, 30, True))
-        self.home_activity = make_label(
-            "● SYSTEM READY — MODULES AVAILABLE\n● MESSAGE CHECKS RUN LOCALLY\n● MALWARE SCAN: USE GOOGLE PLAY PROTECT",
-            12, MUTED
-        )
-        s.body.add_widget(self.home_activity)
+        s.body.add_widget(make_label("▰  LIVE ACTIVITY", 15, TEAL, 28, True))
+        activity_panel = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(78), padding=dp(9), spacing=dp(2))
+        with activity_panel.canvas.before:
+            Color(.008, .045, .038, 1)
+            activity_bg = RoundedRectangle(pos=activity_panel.pos, size=activity_panel.size, radius=[dp(10)])
+        activity_panel.bind(pos=lambda obj, val: setattr(activity_bg, "pos", val),
+                            size=lambda obj, val: setattr(activity_bg, "size", val))
+        self.home_activity = make_label("● SYSTEM READY — MODULES AVAILABLE\n● MESSAGE CHECKS RUN LOCALLY\n● MALWARE SCAN: GOOGLE PLAY PROTECT", 11, MUTED)
+        activity_panel.add_widget(self.home_activity)
+        s.body.add_widget(activity_panel)
+        s.body.add_widget(make_button("⟲  RUN BASIC DEVICE CHECK", lambda *_: self.start_quick_scan(), PANEL, 48))
         s.body.add_widget(make_label(
-            "Animations are visual effects. This app does not scan all installed apps, clean private files, or guarantee that a device is malware-free.",
-            12, AMBER
+            "Visual animations only. Message checks are offline warning-sign checks; this app does not claim to scan all files or installed apps.",
+            11, AMBER
         ))
+        # Home gets the same persistent navigation as every module.
+        home_nav = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(58), spacing=dp(5), padding=(dp(3), dp(3)))
+        for caption, target in [("⌂\nHOME", "home"), ("⌕\nCHECK", "scam"), ("▥\nDASH", "dashboard"), ("⚙\nSETTINGS", "settings")]:
+            home_nav.add_widget(make_button(caption, lambda *_args, name=target: self.open_screen(name), PANEL, 52))
+        s.outer.add_widget(home_nav)
         return s
 
     def make_quick_scan_screen(self):
@@ -423,7 +575,7 @@ class MudassarSecurity(App):
     def make_dashboard_screen(self):
         s = BaseScreen(name="dashboard")
         s.add_heading("SECURITY DASHBOARD", "A summary of checks performed inside this app")
-        self.dashboard_stats = make_label("", 17)
+        self.dashboard_stats = make_label("", 17, WHITE)
         self.dashboard_last = make_label("", 14, MUTED)
         self.dashboard_recent = make_label("", 14)
         s.body.add_widget(self.dashboard_stats)
@@ -648,8 +800,8 @@ class MudassarSecurity(App):
         s.add_heading("SCAM & PHISHING CHECKER", "Paste a suspicious SMS, WhatsApp message, or email text below.")
         s.body.add_widget(make_label("Do not paste real passwords, OTPs, PINs, or private account details.", 13, MUTED))
         self.message_input = TextInput(hint_text="Paste message here...", multiline=True, size_hint_y=None,
-            height=dp(180), padding=[dp(12)] * 4, font_size=dp(16), background_normal="",
-            background_active="", background_color=(0.012, 0.045, 0.025, 1), foreground_color=WHITE,
+            height=dp(190), padding=[dp(12)] * 4, font_size=dp(17), background_normal="",
+            background_active="", background_color=(0.012, 0.045, 0.025, 1), foreground_color=WHITE, font_name=FONT_PATH,
             hint_text_color=MUTED, cursor_color=TEAL)
         s.body.add_widget(self.message_input)
         s.body.add_widget(make_button("ANALYZE MESSAGE", self.analyze_message, TEAL, 58))
@@ -676,9 +828,22 @@ class MudassarSecurity(App):
             return
         findings, seen = [], set()
         def add_finding(item):
-            if item not in seen:
+            low = item.lower()
+            if "otp" in low or "verification code" in low:
+                group = "otp"
+            elif "prize" in low or "reward" in low or "gift" in low or "انعام" in low:
+                group = "prize"
+            elif "password" in low or "pin" in low or "پاس" in low:
+                group = "credentials"
+            elif "urgent" in low or "pressure" in low or "جلدی" in low:
+                group = "urgency"
+            elif "bank" in low or "payment" in low or "wallet" in low or "رقم" in low:
+                group = "payment"
+            else:
+                group = item
+            if group not in seen:
                 findings.append(item)
-                seen.add(item)
+                seen.add(group)
         checks = [
             (r"\b(otp|one.time.password|verification code|security code)\b", "The message mentions an OTP or verification code. Never share these codes."),
             (r"\b(pin|password|passcode|login details|account details)\b", "It mentions sensitive login information. Never send passwords or PINs in a message."),
@@ -689,14 +854,13 @@ class MudassarSecurity(App):
             (r"\b(send money|pay fee|processing fee|refund|investment guaranteed)\b", "It mentions money, fees, refunds, or guaranteed returns. Check independently before paying."),
             (r"\b(police|federal|fbr|customs|courier|delivery)\b", "It uses an authority or delivery-related claim. Check directly with the official organization."),
             (r"\b(remote access|anydesk|teamviewer|screen sharing|install this app)\b", "It asks for remote access or screen sharing. Do not allow access to an unknown caller."),
-            (r"\b(otp.*(share|send|tell)|share.*otp|send.*otp)\b", "It appears to request an OTP. Never share verification codes with anyone."),
             (r"\b(account.*(locked|limited|suspended)|reactivate.*account|kyc.*(update|verify))\b", "It claims an account is locked or requires urgent verification. Check only in the official app."),
             (r"\b(crypto|bitcoin|double your money|guaranteed profit|investment scheme)\b", "It mentions investment or unusually high returns. Guaranteed-profit claims are a serious warning sign."),
         ]
         for pattern, explanation in checks:
             if re.search(pattern, message, re.I): add_finding(explanation)
         urdu_checks = [
-            (r"(otp|او\s*ٹی\s*پی|تصدیقی\s*کوڈ)", "Urdu warning: the message mentions an OTP or verification code. Never share it."),
+            (r"(او\s*ٹی\s*پی|تصدیقی\s*کوڈ)", "The message mentions an OTP or verification code. Never share it."),
             (r"(پن\s*کوڈ|پاس\s*ورڈ|خفیہ\s*کوڈ)", "Urdu warning: it mentions a PIN or password. Never share these details."),
             (r"(فوراً|فوری|ابھی|آخری\s*موقع|اکاؤنٹ\s*(بند|بلاک|معطل))", "Urdu warning: urgent action or an account-block threat can be a pressure tactic."),
             (r"(انعام|مبارک\s*باد|جیت\s*گئے|لاٹری|مفت\s*تحفہ)", "Urdu warning: an unexpected prize or free gift may be a scam lure."),
@@ -708,7 +872,6 @@ class MudassarSecurity(App):
         for pattern, explanation in urdu_checks:
             if re.search(pattern, message, re.I): add_finding(explanation)
         roman_checks = [
-            (r"\b(otp|pin|password|passcode)\b", "Roman Urdu warning: never share your OTP, PIN, or password."),
             (r"\b(for(an)?|fauran|abhi|jaldi|aakhri mauqa|akhri moka)\b", "Roman Urdu warning: pressure to act quickly can be a scam sign."),
             (r"\b(inam|inaam|mubarak ho|jeet gaye|lottery|muft tohfa)\b", "Roman Urdu warning: an unexpected prize or free gift may be a scam lure."),
             (r"\b(easypaisa|jazzcash|bank|raqam|paisa|paise|payment)\b", "Roman Urdu warning: verify bank or money requests through the official service."),
@@ -735,11 +898,14 @@ class MudassarSecurity(App):
                 add_finding("The link uses an encoded domain name that may disguise its appearance.")
         self.scan_count += 1
         self.warning_count += len(findings)
-        level = "HIGH RISK" if len(findings) >= 3 else ("SUSPICIOUS" if findings else "NO OBVIOUS WARNING SIGNS")
+        level = ("HIGH RISK" if len(findings) >= 2 and any(
+            "otp" in item.lower() or "remote access" in item.lower() for item in findings)
+            else ("SUSPICIOUS" if findings else "NO OBVIOUS WARNING SIGNS"))
         if level == "HIGH RISK": self.high_risk_count += 1
         self.last_scan_summary = f"{len(findings)} warning sign(s) — {level}"
         self.recent_scans.insert(0, self.last_scan_summary)
         self.recent_scans = self.recent_scans[:5]
+        self.save_history()
         self.refresh_dashboard()
         if findings:
             self.result_label.text = f"{level} — {len(findings)} warning sign(s)"
