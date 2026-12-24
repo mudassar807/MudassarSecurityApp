@@ -471,7 +471,7 @@ class MudassarSecurity(App):
     def make_quick_scan_screen(self):
         s = BaseScreen(name="quickscan")
         s.add_heading("QUICK SECURITY CHECK", "A fast check of basic device and app information")
-        self.quick_scan_status = make_label("Ready to check. Tap START SCAN.", 17, TEAL, bold=True)
+        self.quick_scan_status = make_label("Ready to check device information.", 17, TEAL, bold=True)
         self.quick_scan_progress = make_label("", 14, MUTED)
         self.quick_scan_results = make_label(
             "This check does not scan files or installed apps for malware. It checks only information Android makes available to this app.",
@@ -480,7 +480,7 @@ class MudassarSecurity(App):
         s.body.add_widget(self.quick_scan_status)
         s.body.add_widget(self.quick_scan_progress)
         s.body.add_widget(self.quick_scan_results)
-        s.body.add_widget(make_button("START SCAN", self.start_quick_scan, TEAL, 60))
+        s.body.add_widget(make_button("CHECK DEVICE INFORMATION", self.start_quick_scan, TEAL, 60))
         s.body.add_widget(make_button("OPEN GOOGLE PLAY PROTECT", self.open_play_protect, PANEL, 54))
         s.body.add_widget(make_label(
             "For malware scanning, use Google Play Protect from the Play Store. Android restricts ordinary apps from silently scanning other apps or private files.",
@@ -490,39 +490,17 @@ class MudassarSecurity(App):
         return s
 
     def start_quick_scan(self, *_):
+        """Show device details available to this app; this is not a malware scan."""
         self.manager.current = "quickscan"
-        self.quick_scan_status.text = "SCANNING DEVICE INFORMATION..."
-        self.quick_scan_progress.text = "Checking 1 of 4..."
-        self.quick_scan_results.text = "Please wait. This is a short local safety check."
-        self._quick_scan_step = 0
-        self._quick_scan_checks = [
-            "Checking Android/runtime availability...",
-            "Checking app version and device information...",
-            "Checking whether Android details are accessible...",
-            "Preparing recommended protection actions..."
-        ]
-        if hasattr(self, "_quick_scan_event") and self._quick_scan_event:
-            self._quick_scan_event.cancel()
-        self._quick_scan_event = Clock.schedule_interval(self._advance_quick_scan, 0.65)
-
-    def _advance_quick_scan(self, _dt):
-        self._quick_scan_step += 1
-        total = len(self._quick_scan_checks)
-        if self._quick_scan_step < total:
-            self.quick_scan_progress.text = (
-                f"Checking {self._quick_scan_step + 1} of {total}...\n"
-                + self._quick_scan_checks[self._quick_scan_step]
-            )
-            return True
-
-        if hasattr(self, "_quick_scan_event") and self._quick_scan_event:
-            self._quick_scan_event.cancel()
-            self._quick_scan_event = None
+        self.quick_scan_status.text = "CHECKING DEVICE INFORMATION..."
+        self.quick_scan_status.color = AMBER
+        self.quick_scan_progress.text = "Reading information available to this app..."
 
         details = [
             "App version: " + APP_VERSION,
             "Platform: " + str(kivy_platform),
             "Python runtime: " + sys.version.split()[0],
+            "Kivy version: " + str(kivy_version),
         ]
         if kivy_platform == "android":
             try:
@@ -534,27 +512,22 @@ class MudassarSecurity(App):
                     "Android SDK: " + str(Version.SDK_INT),
                     "Device: " + str(Build.MANUFACTURER) + " " + str(Build.MODEL),
                 ])
-                if int(Version.SDK_INT) < 29:
-                    details.append("Recommendation: check whether your device has a newer Android update.")
-                else:
-                    details.append("Android version information is available.")
             except Exception:
-                details.append("Android security details: not exposed to this app.")
+                details.append("Additional Android information is unavailable.")
         else:
-            details.append("Android-only checks are unavailable on this platform.")
+            details.append("Android-only information is unavailable on this platform.")
 
         details.extend([
             "",
-            "RESULT: Basic information check completed.",
+            "RESULT: Device information check completed.",
             "MALWARE STATUS: Not scanned by this app.",
-            "NEXT STEP: Open Google Play Protect and run its app scan.",
-            "This result is not a certificate that the phone is virus-free."
+            "NEXT STEP: Open Google Play Protect to scan installed apps.",
+            "This result does not prove that the device is virus-free.",
         ])
-        self.quick_scan_status.text = "BASIC CHECK COMPLETE"
+        self.quick_scan_status.text = "DEVICE CHECK COMPLETE"
         self.quick_scan_status.color = TEAL
-        self.quick_scan_progress.text = "4 of 4 checks completed."
+        self.quick_scan_progress.text = "Information check finished."
         self.quick_scan_results.text = "\n".join(details)
-        return False
 
     def open_play_protect(self, *_):
         if kivy_platform != "android":
@@ -881,7 +854,13 @@ class MudassarSecurity(App):
         ]
         for pattern, explanation in roman_checks:
             if re.search(pattern, message, re.I): add_finding(explanation)
-        urls = re.findall(r"https?://[^\s]+|www\.[^\s]+", message, re.I)
+        # Detect full URLs, www links, and common bare domains (including .com.pk / .co.uk).
+        url_pattern = (
+            r"(?i)(?:https?://|www\.)[^\s<>]+"
+            r"|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+            r"(?:[a-z]{2,})(?:/[^\s<>]*)?"
+        )
+        urls = re.findall(url_pattern, message)
         for raw in urls:
             candidate = raw.rstrip(".,);!?]")
             if not candidate.lower().startswith(("http://", "https://")): candidate = "http://" + candidate
