@@ -17,6 +17,7 @@ from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.gridlayout import GridLayout
+from kivy.uix.image import Image
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import FadeTransition, Screen, ScreenManager
@@ -95,6 +96,133 @@ def make_button(text, callback, color=NEON_GREEN, height=52, text_color=WHITE):
     return btn
 
 
+
+class ProgressRingWidget(Widget):
+    """Animated circular progress ring with multi-layer neon glow."""
+    def __init__(self, progress=0.98, accent=NEON_GREEN, label="SCORE", **kwargs):
+        super().__init__(**kwargs)
+        self.progress = max(0.0, min(1.0, float(progress)))
+        self.accent = accent
+        self.label_text = label
+        self._anim_angle = 0.0
+        self._target_progress = self.progress
+        self.bind(pos=self._redraw, size=self._redraw)
+        self._redraw()
+        Clock.schedule_interval(self._tick, 1 / 24)
+
+    def set_progress(self, value, label=None):
+        self._target_progress = max(0.0, min(1.0, float(value)))
+        if label is not None:
+            self.label_text = label
+        self._redraw()
+
+    def _tick(self, dt):
+        self._anim_angle = (self._anim_angle + 3.5) % 360.0
+        diff = self._target_progress - self.progress
+        if abs(diff) > 0.002:
+            self.progress += diff * 0.14
+        else:
+            self.progress = self._target_progress
+        self._redraw()
+        return True
+
+    def _redraw(self, *_):
+        self.canvas.clear()
+        if self.width < 10 or self.height < 10:
+            return
+        cx, cy = self.center_x, self.center_y
+        r = min(self.width, self.height) * 0.38
+        sweep = max(1.0, 360.0 * self.progress)
+        start_ang = 90.0
+        end_ang = 90.0 - sweep
+        with self.canvas:
+            # Outer faint halo
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.10)
+            Ellipse(pos=(cx - r * 1.25, cy - r * 1.25), size=(r * 2.5, r * 2.5))
+            # Track ring
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.18)
+            Line(circle=(cx, cy, r), width=dp(5.5))
+            # Multi-layer progress arc (3D glow effect)
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.22)
+            Line(circle=(cx, cy, r, end_ang, start_ang), width=dp(13))
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.55)
+            Line(circle=(cx, cy, r, end_ang, start_ang), width=dp(8.5))
+            Color(self.accent[0], self.accent[1], self.accent[2], 1.0)
+            Line(circle=(cx, cy, r, end_ang, start_ang), width=dp(4.2))
+            # Rotating scanner tick
+            PushMatrix()
+            Rotate(angle=-self._anim_angle, origin=(cx, cy))
+            Color(NEON_CYAN[0], NEON_CYAN[1], NEON_CYAN[2], 0.95)
+            Ellipse(pos=(cx - dp(3.5), cy + r - dp(3.5)), size=(dp(7), dp(7)))
+            PopMatrix()
+
+
+class WaveGraphWidget(Widget):
+    """Live animated wave / telemetry graph with glow fill."""
+    def __init__(self, accent=NEON_CYAN, freq=2.2, amp=0.34, **kwargs):
+        super().__init__(**kwargs)
+        self.accent = accent
+        self.freq = freq
+        self.amp = amp
+        self._phase = 0.0
+        self._samples = [0.5] * 48
+        self.bind(pos=self._redraw, size=self._redraw)
+        self._redraw()
+        Clock.schedule_interval(self._tick, 1 / 20)
+
+    def pulse(self, strength=0.95):
+        self._samples[-1] = min(1.0, max(0.05, strength))
+        self._redraw()
+
+    def _tick(self, dt):
+        self._phase += 0.22
+        next_val = 0.5 + self.amp * math.sin(self._phase * self.freq) + 0.08 * math.cos(self._phase * 5.3)
+        self._samples.pop(0)
+        self._samples.append(max(0.08, min(0.95, next_val)))
+        self._redraw()
+        return True
+
+    def _redraw(self, *_):
+        self.canvas.clear()
+        if self.width < 20 or self.height < 16:
+            return
+        x0, y0 = self.x + dp(8), self.y + dp(8)
+        w = max(dp(10), self.width - dp(16))
+        h = max(dp(10), self.height - dp(16))
+        pts = []
+        n = len(self._samples)
+        for i, val in enumerate(self._samples):
+            px = x0 + (i / max(1, n - 1)) * w
+            py = y0 + val * h
+            pts.extend([px, py])
+
+        with self.canvas:
+            # Panel background
+            Color(0.014, 0.044, 0.062, 0.94)
+            RoundedRectangle(pos=(self.x, self.y), size=(self.width, self.height), radius=[dp(10)])
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.45)
+            Line(rounded_rectangle=(self.x + dp(1), self.y + dp(1), max(dp(1), self.width - dp(2)), max(dp(1), self.height - dp(2)), dp(10)), width=dp(1.1))
+
+            # Subtle horizontal grid lines
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.12)
+            for frac in (0.25, 0.5, 0.75):
+                gy = y0 + h * frac
+                Line(points=[x0, gy, x0 + w, gy], width=dp(0.8))
+
+            # Soft glow fill strips under wave
+            for i in range(0, len(pts) - 2, 2):
+                px, py = pts[i], pts[i + 1]
+                bar_h = max(dp(2), py - y0)
+                Color(self.accent[0], self.accent[1], self.accent[2], 0.07)
+                RoundedRectangle(pos=(px, y0), size=(max(dp(2), w / n), bar_h), radius=[dp(1)])
+
+            # Multi-layer wave line
+            Color(self.accent[0], self.accent[1], self.accent[2], 0.24)
+            Line(points=pts, width=dp(6.5))
+            Color(self.accent[0], self.accent[1], self.accent[2], 1.0)
+            Line(points=pts, width=dp(2.0))
+
+
 class HeroShieldBanner(Widget):
     """Animated neon shield + padlock + circuit waves matching the top mockup hero."""
     def __init__(self, **kwargs):
@@ -170,15 +298,23 @@ class HeroShieldBanner(Widget):
             RoundedRectangle(pos=(cx - dp(2.5), py + ph * 0.18), size=(dp(5), ph * 0.36), radius=[dp(2)])
 
 
-class NeonIconBadge(Widget):
-    """Minimal vector neon icon drawn inside each of the 8 chamfered module cards."""
+class NeonIconBadge(BoxLayout):
+    """Loads custom glowing PNG icon from assets/icons/<kind>.png with vector fallback."""
     def __init__(self, kind, accent, **kwargs):
         super().__init__(**kwargs)
         self.kind = kind
         self.accent = accent
-        self.bind(pos=self._draw, size=self._draw)
+        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icons", f"{kind}.png")
+        if os.path.isfile(icon_path):
+            self.add_widget(Image(source=icon_path, fit_mode="contain", allow_stretch=True, keep_ratio=True))
+            self._use_png = True
+        else:
+            self._use_png = False
+            self.bind(pos=self._draw, size=self._draw)
 
     def _draw(self, *_):
+        if getattr(self, '_use_png', False):
+            return
         self.canvas.clear()
         cx, cy = self.center
         s = max(dp(12), min(self.width, self.height) * 0.36)
@@ -434,6 +570,13 @@ class MudassarSecurity(App):
         score_box.add_widget(pill)
         s.body.add_widget(score_box)
 
+        # Live Telemetry Wave Graph
+        wave_box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(74), spacing=dp(2))
+        wave_box.add_widget(make_label("LIVE NETWORK & TELEMETRY WAVE", 10.5, NEON_CYAN, height=dp(16), bold=True))
+        self.home_wave = WaveGraphWidget(accent=NEON_CYAN, freq=2.0, amp=0.30, size_hint_y=None, height=dp(54))
+        wave_box.add_widget(self.home_wave)
+        s.body.add_widget(wave_box)
+
         # 8 Chamfered Neon Module Cards (2 columns x 4 rows) matching mockup 1
         modules = [
             ("scam", "Security Check", "Full Scan", NEON_RED, "quickscan"),
@@ -465,6 +608,12 @@ class MudassarSecurity(App):
         self.quick_scan_results = make_label("Tap below to inspect device details available to this app.", 13, MUTED)
         s.body.add_widget(self.quick_scan_status)
         s.body.add_widget(self.quick_scan_results)
+        ring_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(124), spacing=dp(10))
+        self.scan_ring = ProgressRingWidget(progress=0.0, accent=NEON_RED, size_hint_x=None, width=dp(124), height=dp(124))
+        ring_row.add_widget(self.scan_ring)
+        self.scan_wave = WaveGraphWidget(accent=NEON_RED, freq=3.2, amp=0.38, height=dp(116))
+        ring_row.add_widget(self.scan_wave)
+        s.body.add_widget(ring_row)
         s.body.add_widget(make_button("RUN DEVICE CHECK", self.start_quick_scan, NEON_RED, 54))
         s.body.add_widget(make_button("OPEN GOOGLE PLAY PROTECT", self.open_play_protect, NEON_GREEN, 50))
         s.body.add_widget(make_label("Note: Normal Android APKs cannot deep-scan other apps' private data. Use Play Protect for malware scans.", 12, MUTED))
@@ -491,6 +640,10 @@ class MudassarSecurity(App):
             except Exception:
                 details.append("Extra Android details unavailable.")
         details.append("\nLocal status check complete. Open Play Protect for full app malware scanning.")
+        if hasattr(self, "scan_ring"):
+            self.scan_ring.set_progress(1.0)
+        if hasattr(self, "scan_wave"):
+            self.scan_wave.pulse(1.0)
         self.quick_scan_status.text = "CHECK COMPLETED"
         self.quick_scan_results.text = "\n".join(details)
 
@@ -603,6 +756,12 @@ class MudassarSecurity(App):
         self.dashboard_recent = make_label("", 13)
         s.body.add_widget(self.dashboard_stats)
         s.body.add_widget(self.dashboard_last)
+        dash_visuals = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(116), spacing=dp(10))
+        self.dash_ring = ProgressRingWidget(progress=0.98, accent=NEON_GREEN, size_hint_x=None, width=dp(116), height=dp(116))
+        dash_visuals.add_widget(self.dash_ring)
+        self.dash_wave = WaveGraphWidget(accent=NEON_GREEN, freq=1.8, amp=0.28, height=dp(108))
+        dash_visuals.add_widget(self.dash_wave)
+        s.body.add_widget(dash_visuals)
         s.body.add_widget(make_label("RECENT ACTIVITY", 14, NEON_GREEN, height=dp(26), bold=True))
         s.body.add_widget(self.dashboard_recent)
         s.body.add_widget(make_button("CHECK A LINK OR MESSAGE", lambda *_: self.open_screen("scam"), NEON_GREEN, 50))
