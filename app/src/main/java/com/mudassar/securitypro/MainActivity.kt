@@ -706,7 +706,7 @@ private fun SecurityCheckPage() {
         item {
             Column(
                 Modifier.fillMaxWidth()
-                    
+                    .border(1.4.dp, Color(0xFFFF3154).copy(alpha = lightningPulse * .78f), CutCornerShape(16.dp))
                     .background(
                         Brush.verticalGradient(listOf(Color(0xFF260B15), Color(0xFF090E17), Color.Black)),
                         RoundedCornerShape(18.dp)
@@ -714,7 +714,7 @@ private fun SecurityCheckPage() {
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.dp.toPx()
                         val cx = size.width / 2f
@@ -828,25 +828,25 @@ private fun SecurityCheckPage() {
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth().height(24.dp)
-                        .border(2.2.dp, Color(0xFFFF7185), RoundedCornerShape(50.dp))
-                        .background(Color(0xFF24040C), RoundedCornerShape(50.dp))
-                        .padding(3.dp)
-                        .clip(RoundedCornerShape(50.dp))
+                    Modifier.fillMaxWidth().height(34.dp)
+                        .background(Color(0xFF24040C), CutCornerShape(9.dp))
+                        .border(2.4.dp, Color(0xFFFF7185), CutCornerShape(9.dp))
+                        .padding(4.dp)
+                        .clip(CutCornerShape(6.dp))
                 ) {
-                    BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(50.dp))) {
+                    BoxWithConstraints(Modifier.fillMaxSize().clip(CutCornerShape(6.dp))) {
                         val progressWidth = if (scanComplete) 1f else
                             (scanStep / stages.size.toFloat()).coerceIn(0f, 1f)
                         Box(
                             Modifier.fillMaxWidth(progressWidth).fillMaxHeight()
-                                .clip(RoundedCornerShape(50.dp))
+                                .clip(CutCornerShape(6.dp))
                                 .background(
                                     Brush.horizontalGradient(listOf(
                                         Color(0xFF780018), Color(0xFFE90035),
                                         Color(0xFFFF1744), Color(0xFFFF5274),
                                         Color(0xFFFFB0BE)
                                     )),
-                                    RoundedCornerShape(50.dp)
+                                    CutCornerShape(6.dp)
                                 )
                         ) {
                             // The hot scan beam stays clipped inside the filled portion.
@@ -887,7 +887,7 @@ private fun SecurityCheckPage() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(18.dp)
+                            Modifier.size(21.dp)
                                 .background(
                                     if (index < scanStep) Green.copy(alpha = .20f)
                                     else if (scanning && index == scanStep) Color.White.copy(alpha = .08f)
@@ -955,17 +955,17 @@ private fun SecurityCheckPage() {
                                 scanComplete = false
                                 wasCancelled = true
                             },
-                            modifier = Modifier.fillMaxWidth(.62f).height(36.dp)
-                                .border(1.2.dp, Color(0xFFFF7185), RoundedCornerShape(50.dp)),
+                            modifier = Modifier.fillMaxWidth(.72f).height(44.dp)
+                                .border(1.6.dp, Color(0xFFFFA0B0), CutCornerShape(12.dp)),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFB5092C),
                                 contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(50.dp),
+                            shape = CutCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp)
                         ) {
-                            Text("■  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 10.sp, maxLines = 1)
+                            Text("■  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 } else if (scanComplete) {
