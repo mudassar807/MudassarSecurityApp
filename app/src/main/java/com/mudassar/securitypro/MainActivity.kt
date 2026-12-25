@@ -296,8 +296,7 @@ private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: (
             drawCircle(faint, 2.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width - 3.dp.toPx(), midY))
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center) {
-            NeonModuleIcon(module.title, module.color, Modifier.size(26.dp))
+            verticalArrangement = Arrangement.Center) {            NeonModuleIcon(module.title, module.color, Modifier.size(26.dp))
             Spacer(Modifier.height(1.dp))
             Text(module.title, color = Color.White, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold,
                 maxLines = 2, lineHeight = 9.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -556,8 +555,7 @@ private fun openGooglePlayProtect(context: Context) {
         }
     } catch (_: Exception) {
         try {
-            context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: Exception) {
+            context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))        } catch (_: Exception) {
             // Keep the app stable if the device manufacturer has no matching settings screen.
         }
     }
@@ -826,8 +824,7 @@ private fun SecurityCheckPage() {
                 stages.forEachIndexed { index, stage ->
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 1.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                        verticalAlignment = Alignment.CenterVertically                    ) {
                         Box(
                             Modifier.size(18.dp)
                                 .background(
@@ -890,22 +887,31 @@ private fun SecurityCheckPage() {
                 }
                 Spacer(Modifier.height(6.dp))
                 if (scanning) {
-                    Button(
-                        onClick = {
-                            scanning = false
-                            scanComplete = false
-                            wasCancelled = true
-                        },
-                        modifier = Modifier.fillMaxWidth().height(34.dp)
-                            .border(1.3.dp, Red, RoundedCornerShape(20.dp)),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF5A0718),
-                            contentColor = Color(0xFFFFDDE2)
-                        ),
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                    Box(
+                        Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("■  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 10.sp)
+                        Button(
+                            onClick = {
+                                scanning = false
+                                scanComplete = false
+                                wasCancelled = true
+                            },
+                            modifier = Modifier.fillMaxWidth(.64f).height(38.dp)
+                                .border(1.6.dp, Color(0xFFFF7185), RoundedCornerShape(50.dp)),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFB5092C),
+                                contentColor = Color.White
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(
+                                defaultElevation = 6.dp,
+                                pressedElevation = 2.dp
+                            ),
+                            shape = RoundedCornerShape(50.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                        ) {
+                            Text("■  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 11.sp, maxLines = 1)
+                        }
                     }
                 } else if (scanComplete) {
                     Button(
@@ -1096,8 +1102,7 @@ private fun inspectLink(raw: String): List<LinkFinding> {
         val prefix = if (candidates.size > 1) "Link ${index + 1}: " else ""
 
         if (uri == null || host.isNullOrBlank() || host.startsWith(".") || host.endsWith(".")) {
-            findings.add(LinkFinding(prefix + "Could not validate this address", candidate, true))
-            return@forEachIndexed
+            findings.add(LinkFinding(prefix + "Could not validate this address", candidate, true))            return@forEachIndexed
         }
 
         var warnings = 0
@@ -1398,176 +1403,3 @@ private fun readDeviceMetrics(context: Context): DeviceMetrics {
         when {
             caps == null -> "Offline"
             caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile data"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
-            else -> "Connected"
-        }
-    } else "Status unavailable"
-
-    return DeviceMetrics(batteryPercent, charging, usedPercent, freeGb, ramUsed, network)
-}
-
-@Composable
-private fun QuickDeviceMetrics() {
-    val context = LocalContext.current
-    val metrics = remember { readDeviceMetrics(context) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 3.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StatusPill("BATTERY", "${metrics.batteryPercent}%", Green, Modifier.weight(1f))
-            StatusPill("STORAGE", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
-            StatusPill("RAM", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
-        }
-        Text("NETWORK: ${metrics.network}", color = Muted, fontSize = 8.sp,
-            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp, start = 3.dp))
-    }
-}
-@Composable
-private fun DashboardPage() {
-    val context = LocalContext.current
-    val km = context.getSystemService(KeyguardManager::class.java)
-    val metrics = remember { readDeviceMetrics(context) }
-    val health = if (km.isDeviceSecure) 100 else 65
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("SECURITY DASHBOARD", "Live device status • local information only", "⬡", Green) }
-        item { SectionCard("DEVICE STATUS: ${if (km.isDeviceSecure) "SECURE" else "CHECK LOCK"}",
-            if (km.isDeviceSecure) "A secure screen lock is enabled." else "A secure screen lock is not configured.", if (km.isDeviceSecure) Green else Amber) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MetricCard("BATTERY", "${metrics.batteryPercent}%", Green, Modifier.weight(1f))
-                MetricCard("STORAGE", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
-                MetricCard("RAM", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
-            }
-        }
-        item { SectionCard("NETWORK", metrics.network, Cyan) }
-        item { DeviceHealthGraph() }
-        item { NeonProgress("SYSTEM HEALTH • LOCK STATUS INDICATOR", health / 100f, Green, "Based only on secure screen-lock configuration; not an antivirus score.") }
-        item { SectionCard("ANDROID", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}") }
-        item { SectionCard("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" }) }
-        item { SectionCard("THREAT MONITORING", "This dashboard reports device metrics and local settings only. It does not monitor network traffic or detect threats in real time.", Amber) }
-        item { ActionButton("OPEN GOOGLE PLAY PROTECT") {
-            val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
-            if (intent != null) context.startActivity(intent) else context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
-        } }
-    }
-}
-
-@Composable
-private fun DeviceInfoPage() {
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("DEVICE INFO", "Hardware and Android system details", "▣", Color(0xFFB66BFF)) }
-        item { SectionCard("MANUFACTURER", Build.MANUFACTURER, Color(0xFFB66BFF)) }
-        item { SectionCard("DEVICE MODEL", Build.MODEL, Cyan) }
-        item { SectionCard("BRAND", Build.BRAND, Green) }
-        item { SectionCard("ANDROID VERSION", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Cyan) }
-        item { SectionCard("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" }, Green) }
-        item { SectionCard("APP VERSION", "Mudassar Security Pro • 5.1.0", Amber) }
-    }
-}
-
-@Composable
-private fun PrivacyPage() {
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("PRIVACY & OTP", "Protect private messages and account access", "◉", Amber) }
-        item { SectionCard("OTP PROTECTION", "Never share a one-time password with callers, messages, support agents or anyone claiming to verify your account.", Amber) }
-        item { SectionCard("PASSWORDS AND PINS", "Use a unique password for each important account. Never send your PIN, password or recovery code in chat.", Cyan) }
-        item { SectionCard("SCREEN PRIVACY", "Hide sensitive notification previews on the lock screen and review app access regularly.", Cyan) }
-        item { SectionCard("CLIPBOARD SAFETY", "Avoid copying OTPs and passwords into unknown apps. Clear sensitive copied text when finished.", Cyan) }
-        item { SectionCard("SCAM WARNING", "Banks and legitimate support teams should not ask you to read out an OTP to them.", Red) }
-    }
-}
-
-@Composable
-private fun ScreenManagerPage() {
-    val context = LocalContext.current
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("SCREEN MANAGER", "Manage screen and lock settings safely", "▣", Color(0xFFE45BDF)) }
-        item { SectionCard("SCREEN LOCK", "Android controls your screen-lock security. This app can open system settings but cannot silently set, bypass or remotely control your lock.", Color(0xFFE45BDF)) }
-        item { ActionButton("OPEN DISPLAY SETTINGS") { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
-        item { ActionButton("OPEN SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
-        item { SectionCard("APP LOCK", "Use Android's built-in screen pinning, app lock or secure folder features when your device manufacturer provides them.", Color(0xFFE45BDF)) }
-        item { ActionButton("OPEN DEVICE SETTINGS") { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
-    }
-}
-
-@Composable
-private fun PermissionsPage() {
-    val context = LocalContext.current
-    val pm = context.packageManager
-    val permissions = remember {
-        try {
-            val info = if (Build.VERSION.SDK_INT >= 33)
-                pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(android.content.pm.PackageManager.GET_PERMISSIONS.toLong()))
-            else @Suppress("DEPRECATION") pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
-            info.requestedPermissions?.mapIndexed { index, name ->
-                val granted = (info.requestedPermissionsFlags?.getOrNull(index) ?: 0) and android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
-                name.substringAfterLast('.') to granted
-            } ?: emptyList()
-        } catch (_: Exception) { emptyList() }
-    }
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("APP PERMISSIONS", "Review access declared by this app", "⬡", Cyan) }
-        item { SectionCard("PERMISSIONS UNDER CONTROL", "This page reports permissions requested by Mudassar Security Pro itself. Android limits visibility into permissions of other installed apps.", Cyan) }
-        if (permissions.isEmpty()) item { SectionCard("NO PERMISSIONS DECLARED", "This version currently does not request sensitive Android permissions.", Green) }
-        else items(permissions) { (name, granted) ->
-            SectionCard(name, if (granted) "GRANTED" else "NOT GRANTED", if (granted) Green else Muted)
-        }
-        item { ActionButton("OPEN APP SETTINGS") {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
-        } }
-    }
-}
-
-@Composable
-private fun AboutPage() {
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("MUDASSAR SECURITY PRO", "Cyber Defense Center • Native Android", "♛", Green) }
-        item { SectionCard("VERSION", "5.1.0 • Android native edition", Cyan) }
-        item { SectionCard("DEVELOPER", "Mudassar Security Pro", Green) }
-        item { SectionCard("PURPOSE", "Device security checks, local file inspection, visible-app permission review, and offline URL pattern checks.", Cyan) }
-        item { SectionCard("TRANSPARENCY", "This app does not claim to be antivirus software and does not perform hidden scans of other applications. Use Google Play Protect for Android malware checks.", Amber) }
-        item { SectionCard("STAY SAFE • STAY SECURE", "Never share OTPs, PINs or recovery codes. Keep Android and apps updated.", Green) }
-    }
-}
-
-@Composable
-private fun OtherTab(tab: String, open: (String) -> Unit) {
-    Text(tab, color = Green, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 26.dp))
-    when (tab) {
-        "INBOX" -> {
-            SectionCard("Message safety", "Paste suspicious links or messages into Link Checker. Never share an OTP.")
-            ActionButton("OPEN LINK CHECKER") { open("Link Checker") }
-        }
-        "EXPLORE" -> {
-            SectionCard("Security guidance", "Learn about OTP protection, passwords and screen privacy.")
-            ActionButton("OPEN PRIVACY & OTP") { open("Privacy & OTP") }
-        }
-        "SCAN" -> {
-            SectionCard("Device checks", "Review Android lock and patch information. For malware scanning, use Google Play Protect.", Amber)
-            ActionButton("OPEN SECURITY CHECK") { open("Security Check") }
-            ActionButton("SCAN A FILE") { open("File Scanner") }
-            ActionButton("REVIEW INSTALLED APPS") { open("App Scanner") }
-        }
-        else -> {
-            SectionCard("App controls", "Review app permissions and open Android screen settings.")
-            ActionButton("APP PERMISSIONS") { open("App Permissions") }
-            ActionButton("SCREEN MANAGER") { open("Screen Manager") }
-            ActionButton("ABOUT") { open("About Security Center") }
-        }
-    }
-}
-
-@Composable
-private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF03120F), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-        .border(width = 1.dp, color = Green.copy(alpha = .55f), shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-        .padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceAround) {
-        listOf("HOME", "INBOX", "EXPLORE", "COPILOT").forEachIndexed { index, item ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clickable { onSelect(item) }.padding(horizontal = 5.dp)) {
-                Text(listOf("⌂", "✉", "🚀", "♧")[index], color = if (selected == item) Green else Muted, fontSize = 20.sp)
-                Text(item, color = if (selected == item) Green else Muted, fontSize = 8.sp,
-                    fontWeight = if (selected == item) FontWeight.Bold else FontWeight.Normal)
-            }
-        }
-    }
-}
