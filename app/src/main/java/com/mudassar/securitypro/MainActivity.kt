@@ -249,6 +249,32 @@ private fun ActionButton(label: String, onClick: () -> Unit) {
         shape = RoundedCornerShape(15.dp)) { Text(label, fontWeight = FontWeight.ExtraBold) }
 }
 @Composable
+private fun CyberEmblem(kind: String, tint: Color, modifier: Modifier = Modifier) {
+    val glyph = when (kind) {
+        "link" -> "↗"
+        "eye" -> "◎"
+        "apps" -> "▦"
+        "phone" -> "▣"
+        "crown" -> "♛"
+        else -> "⬡"
+    }
+    Box(
+        modifier = modifier
+            .border(2.dp, tint.copy(alpha = .9f), RoundedCornerShape(50))
+            .background(tint.copy(alpha = .10f), RoundedCornerShape(50)),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.fillMaxSize(.78f)
+                .border(1.dp, tint.copy(alpha = .45f), RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(glyph, color = tint, fontSize = 42.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+@Composable
 private fun CyberHero(title: String, subtitle: String, symbol: String, tint: Color) {
     val kind = when {
         title.contains("LINK") -> "link"
