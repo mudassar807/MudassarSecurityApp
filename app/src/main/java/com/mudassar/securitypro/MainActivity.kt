@@ -214,7 +214,7 @@ private fun SecurityCheckPage() {
         item { SectionCard("Device lock", if (locked) "A secure screen lock is configured." else "No secure screen lock is configured. Set a PIN, password or pattern.", if (locked) Green else Amber) }
         item { SectionCard("Android version", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}") }
         item { SectionCard("Security patch", patch, if (patch == "Not reported by device") Amber else Green) }
-        item { SectionCard("Malware protection", "This app does not scan other apps or files. Open Google Play Protect in the Play Store to run Google's malware checks.", Amber) }
+        item { SectionCard("Malware protection", "This app can inspect user-selected files locally and review declared dangerous permissions for visible apps. It is not a full antivirus engine. Use Google Play Protect for Google's malware checks.", Amber) }
         item { ActionButton("OPEN ANDROID SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
     }
 }
@@ -304,7 +304,7 @@ private fun LinkCheckerPage() {
         if (result.isNotEmpty()) {
             result.forEach { finding -> SectionCard(finding.title, finding.detail, if (finding.risky) Amber else Green) }
         }
-        SectionCard("Important limitation", "This is a basic offline pattern check. It does not contact threat-intelligence services, inspect the destination website, or guarantee safety.", Red)
+        SectionCard("Important limitation", "This offline check looks for common suspicious URL patterns only. It does not query a live threat-intelligence database or guarantee safety.", Red)
     }
 }
 
@@ -522,7 +522,7 @@ private fun PermissionsPage() {
 @Composable
 private fun AboutPage() {
     SectionCard("Mudassar Security Pro", "Cyber Defense Center • Native Android edition • Version 5.1.0")
-    SectionCard("Purpose", "Practical device-security guidance, local URL pattern checks and shortcuts to Android security settings.")
+    SectionCard("Purpose", "Device security checks, local file inspection, visible-app permission review, and offline URL pattern checks.")
     SectionCard("Transparency", "This app does not claim to be antivirus software and does not perform hidden scans of other applications.")
     SectionCard("Developer", "Mudassar Security Pro")
 }
@@ -543,6 +543,7 @@ private fun OtherTab(tab: String, open: (String) -> Unit) {
             SectionCard("Device checks", "Review Android lock and patch information. For malware scanning, use Google Play Protect.", Amber)
             ActionButton("OPEN SECURITY CHECK") { open("Security Check") }
             ActionButton("SCAN A FILE") { open("File Scanner") }
+            ActionButton("REVIEW INSTALLED APPS") { open("App Scanner") }
         }
         else -> {
             SectionCard("App controls", "Review app permissions and open Android screen settings.")
