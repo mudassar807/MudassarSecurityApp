@@ -190,10 +190,10 @@ private fun SecurityHero() {
                 Brush.verticalGradient(listOf(Color(0xFF06432C), Color(0xFF05252B), Color(0xFF030D14))),
                 RoundedCornerShape(18.dp)
             )
-            .padding(horizontal = 7.dp, vertical = 5.dp),
+            .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(82.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val sw = 3.dp.toPx()
                 drawCircle(Green.copy(alpha = .10f), radius = size.minDimension * .49f)
@@ -234,7 +234,7 @@ private fun SecurityHero() {
             Spacer(Modifier.height(4.dp))
             Box(Modifier.fillMaxWidth().border(1.2.dp, Green, RoundedCornerShape(10.dp))
                 .background(Color(0xFF03120F), RoundedCornerShape(10.dp))
-                .padding(horizontal = 7.dp, vertical = 4.dp)) {
+                .padding(horizontal = 7.dp, vertical = 3.dp)) {
                 Column {
                     Text(if (secure) "SCREEN LOCK ENABLED" else "ENABLE SCREEN LOCK",
                         color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -265,7 +265,7 @@ private fun StatusPill(label: String, value: String, tint: Color, modifier: Modi
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(56.dp)
+        modifier.height(66.dp)
             .border(3.dp, module.color.copy(alpha = .16f), RoundedCornerShape(17.dp))
             .background(
                 Brush.verticalGradient(listOf(module.color.copy(alpha = .23f), Color(0xFF071820), Color(0xFF02090D))),
@@ -273,7 +273,7 @@ private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: (
             )
             .border(1.7.dp, module.color.copy(alpha = .96f), RoundedCornerShape(17.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 7.dp)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val faint = module.color.copy(alpha = .24f)
@@ -295,10 +295,10 @@ private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: (
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
-            NeonModuleIcon(module.title, module.color, Modifier.size(30.dp))
+            NeonModuleIcon(module.title, module.color, Modifier.size(26.dp))
             Spacer(Modifier.height(1.dp))
-            Text(module.title, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
-                maxLines = 2, lineHeight = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(module.title, color = Color.White, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 2, lineHeight = 9.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
