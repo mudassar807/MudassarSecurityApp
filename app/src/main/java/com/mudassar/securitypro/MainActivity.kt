@@ -531,6 +531,15 @@ private fun DeviceHealthGraph() {
     }
 }
 
+private data class SecurityFinding(
+    val title: String,
+    val status: String,
+    val detail: String,
+    val recommendation: String,
+    val passed: Boolean,
+    val informational: Boolean = false
+)
+
 @Composable
 private fun SecurityCheckPage() {
     val context = LocalContext.current
@@ -540,47 +549,155 @@ private fun SecurityCheckPage() {
     val developerOptions = Settings.Global.getInt(
         context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0
     ) == 1
+    val automaticTime = Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME, 0) == 1
+
+    val encryptionStatus = runCatching {
+        val policy = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
+        policy.getStorageEncryptionStatus()
+    }.getOrDefault(android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_UNSUPPORTED)
+    val encryptionActive = encryptionStatus == android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE
+    val encryptionLabel = when (encryptionStatus) {
+        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE -> "Active"
+        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVATING -> "Activating"
+        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_INACTIVE -> "Inactive"
+        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_UNSUPPORTED -> "Not reported by Android"
+        else -> "Unknown"
+    }
+
     val patch = Build.VERSION.SECURITY_PATCH
     val patchTime = runCatching {
         java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(patch)?.time
     }.getOrNull()
-    val patchAgeDays = patchTime?.let { ((System.currentTimeMillis() - it).coerceAtLeast(0L) / 86_400_000L).toInt() }
+    val patchAgeDays = patchTime?.let {
+        ((System.currentTimeMillis() - it).coerceAtLeast(0L) / 86_400_000L).toInt()
+    }
+    val patchOld = patchAgeDays == null || patchAgeDays > 365
     val patchLabel = when {
-        patchAgeDays == null -> "Not reported by device"
-        patchAgeDays > 365 -> "Old security patch • $patch ($patchAgeDays days ago)"
+        patchAgeDays == null -> "Android did not report a security patch date ($patch)"
+        patchAgeDays > 365 -> "$patch • $patchAgeDays days old"
         else -> "$patch • $patchAgeDays days ago"
     }
-    val patchTint = if (patchAgeDays == null || patchAgeDays > 365) Amber else Green
-    val warningCount = listOf(!locked, adbEnabled, patchAgeDays == null || patchAgeDays > 365).count { it }
-    val statusTitle = if (warningCount == 0) "LOCAL CHECKS: NO WARNINGS" else "LOCAL CHECKS: $warningCount ATTENTION"
+
+    val findings = listOf(
+        SecurityFinding(
+            "SCREEN LOCK",
+            if (locked) "PASS" else "WARNING",
+            if (locked) "A secure PIN, password or pattern is configured." else "No secure screen lock was detected.",
+            if (locked) "Keep your PIN or password private." else "Open Android Security settings and set a PIN, password or pattern.",
+            locked
+        ),
+        SecurityFinding(
+            "USB DEBUGGING",
+            if (adbEnabled) "WARNING" else "PASS",
+            if (adbEnabled) "USB debugging is enabled. A trusted computer may receive debugging access after authorization." else "USB debugging is off.",
+            if (adbEnabled) "Turn USB debugging off when you are not actively developing or debugging." else "No action needed.",
+            !adbEnabled
+        ),
+        SecurityFinding(
+            "DEVICE ENCRYPTION",
+            if (encryptionActive) "PASS" else "CHECK",
+            "Android encryption status: $encryptionLabel.",
+            if (encryptionActive) "Keep your screen lock enabled." else "Check encryption and security options in your phone's Android settings. This app cannot change encryption.",
+            encryptionActive
+        ),
+        SecurityFinding(
+            "SECURITY PATCH",
+            if (patchOld) "ATTENTION" else "PASS",
+            patchLabel,
+            if (patchOld) "Open System update and install any available Android security update. Update availability depends on your phone maker and carrier." else "Keep automatic system updates enabled.",
+            !patchOld
+        ),
+        SecurityFinding(
+            "AUTOMATIC DATE & TIME",
+            if (automaticTime) "PASS" else "WARNING",
+            if (automaticTime) "Automatic network-provided date and time is enabled." else "Automatic date and time is turned off.",
+            if (automaticTime) "No action needed." else "Enable automatic date and time in Android Date & time settings.",
+            automaticTime
+        ),
+        SecurityFinding(
+            "DEVELOPER OPTIONS",
+            if (developerOptions) "INFO" else "PASS",
+            if (developerOptions) "Developer options are enabled. This is not automatically unsafe." else "Developer options are off.",
+            if (developerOptions) "If you do not use developer tools, review these settings and turn them off if appropriate." else "No action needed.",
+            true,
+            informational = developerOptions
+        ),
+        SecurityFinding(
+            "ANDROID VERSION",
+            "INFO",
+            "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}.",
+            "Install system updates provided for your device.",
+            true,
+            informational = true
+        )
+    )
+    val warningCount = findings.count { !it.passed }
+    val statusTitle = if (warningCount == 0) "ALL AVAILABLE CHECKS PASSED" else "$warningCount ITEMS NEED ATTENTION"
     val statusTint = if (warningCount == 0) Green else Amber
     val pulse by rememberInfiniteTransition(label = "securityScan").animateFloat(
         initialValue = .35f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "scanPulse"
     )
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("SECURITY CHECK", "Checking settings available on this device", "🛡", Red) }
+
+    LazyColumn(contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        item { CyberHero("SECURITY CHECK", "Reviewing Android security settings on this device", "🛡", Red) }
         item {
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                .border(1.4.dp, statusTint.copy(alpha = pulse), RoundedCornerShape(14.dp))
-                .background(statusTint.copy(alpha = .10f), RoundedCornerShape(14.dp)).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(if (warningCount == 0) "✓" else "!", color = statusTint, fontSize = 25.sp)
+            Row(Modifier.fillMaxWidth()
+                .border(1.5.dp, statusTint.copy(alpha = pulse), RoundedCornerShape(14.dp))
+                .background(statusTint.copy(alpha = .10f), RoundedCornerShape(14.dp))
+                .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (warningCount == 0) "✓" else "!", color = statusTint, fontSize = 27.sp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(statusTitle, color = statusTint, fontWeight = FontWeight.ExtraBold)
-                    Text("Results are based on readable Android settings, not a malware scan.",
-                        color = Color.White, fontSize = 12.sp)
+                    Text(statusTitle, color = statusTint, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                    Text("${findings.size} local checks reviewed • No fake security score",
+                        color = Color.White, fontSize = 11.sp)
+                    Text("These checks do not scan for malware.", color = Muted, fontSize = 10.sp)
                 }
             }
         }
-        item { SectionCard("SCREEN LOCK", if (locked) "PASS • A secure PIN, password or pattern is configured." else "WARNING • No secure screen lock is configured.", if (locked) Green else Amber) }
-        item { SectionCard("USB DEBUGGING", if (adbEnabled) "WARNING • USB debugging is enabled. Turn it off when not needed." else "PASS • USB debugging is off.", if (adbEnabled) Amber else Green) }
-        item { SectionCard("DEVELOPER OPTIONS", if (developerOptions) "INFO • Developer options are enabled. Review settings if you do not use them." else "PASS • Developer options are off.", if (developerOptions) Amber else Green) }
-        item { SectionCard("ANDROID VERSION", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT} (device information)", Cyan) }
-        item { SectionCard("SECURITY PATCH", patchLabel, patchTint) }
-        item { SectionCard("MALWARE PROTECTION", "This app does not perform a full malware scan. Use Google Play Protect for app malware checks. File inspection is limited to files you select.", Amber) }
-        item { ActionButton("OPEN ANDROID SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
+        item {
+            Text("CHECK RESULTS", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+                modifier = Modifier.padding(top = 3.dp))
+        }
+        items(findings) { finding ->
+            val tint = when {
+                finding.informational -> Cyan
+                finding.passed -> Green
+                else -> Amber
+            }
+            Column(Modifier.fillMaxWidth()
+                .border(1.2.dp, tint.copy(alpha = .8f), RoundedCornerShape(13.dp))
+                .background(Brush.verticalGradient(listOf(tint.copy(alpha = .12f), Panel, Bg)), RoundedCornerShape(13.dp))
+                .padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(finding.title, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.weight(1f))
+                    Text(finding.status, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.height(5.dp))
+                Text(finding.detail, color = Color.White, fontSize = 12.sp, lineHeight = 17.sp)
+                Spacer(Modifier.height(4.dp))
+                Text("RECOMMENDATION", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(finding.recommendation, color = Color(0xFFD6E5E8), fontSize = 11.sp, lineHeight = 16.sp)
+            }
+        }
+        item { ActionButton("OPEN ANDROID SECURITY SETTINGS") {
+            context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+        } }
+        item { ActionButton("OPEN DATE & TIME SETTINGS") {
+            context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS))
+        } }
+        item { ActionButton("CHECK SYSTEM UPDATE") {
+            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+        } }
+        item {
+            SectionCard(
+                "IMPORTANT LIMITATION",
+                "This module checks Android settings that the app is allowed to read. It cannot inspect all installed app code, detect every threat, or replace Google Play Protect. Encryption status and patch availability are reported by Android and your device manufacturer.",
+                Amber
+            )
+        }
     }
 }
 
