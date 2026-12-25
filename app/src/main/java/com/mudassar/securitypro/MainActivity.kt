@@ -105,7 +105,7 @@ private fun MudassarApp() {
                     QuickDeviceMetrics()
                     Text("CYBER DEFENSE CENTER", color = Cyan, fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 9.dp))
-                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp),
                         contentPadding = PaddingValues(bottom = 10.dp)) {
                         items(modules.chunked(2)) { pair ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -219,7 +219,7 @@ private fun StatusPill(label: String, value: String, tint: Color, modifier: Modi
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(108.dp)
+        modifier.height(84.dp)
             .border(3.dp, module.color.copy(alpha = .16f), RoundedCornerShape(17.dp))
             .background(
                 Brush.verticalGradient(listOf(module.color.copy(alpha = .23f), Color(0xFF071820), Color(0xFF02090D))),
@@ -249,10 +249,10 @@ private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: (
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
-            NeonModuleIcon(module.title, module.color, Modifier.size(58.dp))
-            Spacer(Modifier.height(3.dp))
-            Text(module.title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                maxLines = 2, lineHeight = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            NeonModuleIcon(module.title, module.color, Modifier.size(46.dp))
+            Spacer(Modifier.height(2.dp))
+            Text(module.title, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 2, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
