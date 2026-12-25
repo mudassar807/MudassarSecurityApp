@@ -662,6 +662,16 @@ private fun SecurityCheckPage() {
         animationSpec = infiniteRepeatable(tween(5000, easing = LinearEasing), RepeatMode.Restart),
         label = "securityShieldRotation"
     )
+    val lightningPulse by rememberInfiniteTransition(label = "securityLightning").animateFloat(
+        initialValue = 0.35f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse),
+        label = "securityLightningPulse"
+    )
+    val progressShimmer by rememberInfiniteTransition(label = "securityProgressShimmer").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
+        label = "securityProgressShimmerOffset"
+    )
     val warningCount = findings.count { !it.passed }
     val statusTitle = if (warningCount == 0) "ALL AVAILABLE CHECKS PASSED" else "$warningCount ITEMS NEED ATTENTION"
     val statusTint = if (warningCount == 0) Green else Amber
@@ -681,35 +691,70 @@ private fun SecurityCheckPage() {
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(138.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(158.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.dp.toPx()
                         val cx = size.width / 2f
                         val cy = size.height / 2f
-                        drawLine(Red.copy(alpha = .32f), androidx.compose.ui.geometry.Offset(8f, cy),
-                            androidx.compose.ui.geometry.Offset(size.width * .27f, cy), sw)
-                        drawLine(Red.copy(alpha = .32f), androidx.compose.ui.geometry.Offset(size.width * .73f, cy),
-                            androidx.compose.ui.geometry.Offset(size.width - 8f, cy), sw)
-                        drawCircle(Red.copy(alpha = .22f), size.minDimension * .48f,
+                        val glow = Red.copy(alpha = lightningPulse * .38f)
+                        // Neon circuit rails and branching electric-bolt traces behind the shield.
+                        val leftRail = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width*.03f, cy-size.height*.22f)
+                            lineTo(size.width*.19f, cy-size.height*.22f)
+                            lineTo(size.width*.27f, cy-size.height*.08f)
+                            lineTo(size.width*.34f, cy-size.height*.08f)
+                            lineTo(size.width*.39f, cy-size.height*.18f)
+                        }
+                        val rightRail = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width*.97f, cy-size.height*.22f)
+                            lineTo(size.width*.81f, cy-size.height*.22f)
+                            lineTo(size.width*.73f, cy-size.height*.08f)
+                            lineTo(size.width*.66f, cy-size.height*.08f)
+                            lineTo(size.width*.61f, cy-size.height*.18f)
+                        }
+                        drawPath(leftRail, glow, style = Stroke(sw*1.8f, cap = StrokeCap.Round))
+                        drawPath(rightRail, glow, style = Stroke(sw*1.8f, cap = StrokeCap.Round))
+                        val boltLeft = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width*.08f, cy+size.height*.24f)
+                            lineTo(size.width*.18f, cy+size.height*.12f)
+                            lineTo(size.width*.14f, cy+size.height*.02f)
+                            lineTo(size.width*.29f, cy+size.height*.10f)
+                            lineTo(size.width*.24f, cy+size.height*.23f)
+                        }
+                        val boltRight = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width*.92f, cy+size.height*.24f)
+                            lineTo(size.width*.82f, cy+size.height*.12f)
+                            lineTo(size.width*.86f, cy+size.height*.02f)
+                            lineTo(size.width*.71f, cy+size.height*.10f)
+                            lineTo(size.width*.76f, cy+size.height*.23f)
+                        }
+                        drawPath(boltLeft, Red.copy(alpha = lightningPulse), style = Stroke(sw*1.35f, cap = StrokeCap.Round))
+                        drawPath(boltRight, Red.copy(alpha = lightningPulse), style = Stroke(sw*1.35f, cap = StrokeCap.Round))
+                        drawCircle(Red.copy(alpha = .18f), size.minDimension*.45f,
                             androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(sw))
                         rotate(rotation, androidx.compose.ui.geometry.Offset(cx, cy)) {
-                            drawArc(Red, -80f, 95f, false,
-                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.47f,cy-size.minDimension*.47f),
-                                androidx.compose.ui.geometry.Size(size.minDimension*.94f,size.minDimension*.94f),
-                                style = Stroke(sw*1.5f, cap = StrokeCap.Round))
+                            drawArc(Red, -78f, 92f, false,
+                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.45f,cy-size.minDimension*.45f),
+                                androidx.compose.ui.geometry.Size(size.minDimension*.90f,size.minDimension*.90f),
+                                style = Stroke(sw*1.8f, cap = StrokeCap.Round))
+                            drawArc(Color(0xFFFF9AA5), 102f, 48f, false,
+                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.39f,cy-size.minDimension*.39f),
+                                androidx.compose.ui.geometry.Size(size.minDimension*.78f,size.minDimension*.78f),
+                                style = Stroke(sw, cap = StrokeCap.Round))
                         }
                         val shield = androidx.compose.ui.graphics.Path().apply {
                             moveTo(cx, cy-size.height*.43f)
-                            lineTo(cx+size.width*.19f, cy-size.height*.30f)
+                            lineTo(cx+size.width*.19f, cy-size.height*.29f)
                             lineTo(cx+size.width*.16f, cy+size.height*.12f)
-                            quadraticTo(cx, cy+size.height*.48f, cx-size.width*.16f, cy+size.height*.12f)
-                            lineTo(cx-size.width*.19f, cy-size.height*.30f)
+                            quadraticTo(cx, cy+size.height*.47f, cx-size.width*.16f, cy+size.height*.12f)
+                            lineTo(cx-size.width*.19f, cy-size.height*.29f)
                             close()
                         }
-                        drawPath(shield, Color(0xFF3D0713).copy(alpha=.8f))
-                        drawPath(shield, Red, style = Stroke(sw*1.7f))
+                        drawPath(shield, Color(0xFF4A0612).copy(alpha=.92f))
+                        drawPath(shield, Red.copy(alpha=.30f), style = Stroke(sw*3.8f))
+                        drawPath(shield, Color(0xFFFF6477), style = Stroke(sw*1.7f))
                     }
-                    Text("!", color = Red, fontSize = 68.sp, fontWeight = FontWeight.Black)
+                    Text("!", color = Color(0xFFFF8B98), fontSize = 68.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
                     if (scanning) "SCANNING DEVICE SETTINGS..." else if (scanComplete) "SECURITY CHECK COMPLETE" else "SCAN CANCELLED",
@@ -731,8 +776,19 @@ private fun SecurityCheckPage() {
                     Box(
                         Modifier.fillMaxWidth(if (scanComplete) 1f else scanStep / stages.size.toFloat())
                             .fillMaxHeight()
-                            .background(Brush.horizontalGradient(listOf(Red, Color(0xFFFF8290))), RoundedCornerShape(50.dp))
-                    )
+                            .background(Brush.horizontalGradient(listOf(Color(0xFFB5092C), Red, Color(0xFFFFA0AA))), RoundedCornerShape(50.dp))
+                    ) {
+                        if (scanning) {
+                            Box(
+                                Modifier.fillMaxHeight().width(28.dp)
+                                    .offset(x = (progressShimmer * 72).dp)
+                                    .background(
+                                        Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha=.48f), Color.Transparent)),
+                                        RoundedCornerShape(50.dp)
+                                    )
+                            )
+                        }
+                    }
                 }
                 Text(
                     "${if (scanComplete) 100 else (scanStep * 100 / stages.size)}%",
