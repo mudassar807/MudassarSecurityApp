@@ -542,6 +542,27 @@ private data class SecurityFinding(
 )
 
 @Composable
+private fun openGooglePlayProtect(context: Context) {
+    // Google Play Services exposes this settings destination on supported devices.
+    // It is not a malware-scan API; the user starts the official scan in Google's UI.
+    val playProtectIntent = Intent("com.google.android.gms.settings.VERIFY_APPS_SETTINGS")
+        .setPackage("com.google.android.gms")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        if (playProtectIntent.resolveActivity(context.packageManager) != null) {
+            context.startActivity(playProtectIntent)
+        } else {
+            context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            // Keep the app stable if the device manufacturer has no matching settings screen.
+        }
+    }
+}
+
 private fun SecurityCheckPage() {
     val context = LocalContext.current
     val keyguard = context.getSystemService(KeyguardManager::class.java)
@@ -895,8 +916,16 @@ private fun SecurityCheckPage() {
             }
             item {
                 SectionCard(
-                    "MALWARE PROTECTION",
-                    "This app cannot inspect other apps' private code or verify malware signatures. For an actual Android malware scan, open Android Security settings and run Google Play Protect. Its result is separate from this local review.",
+                    "GOOGLE PLAY PROTECT",
+                    "Use Google's built-in protection to scan installed apps for harmful behavior. Tap the button, then choose Scan in the Google Play Protect screen. Mudassar Security Pro cannot read or invent Google's scan result.",
+                    Green
+                )
+                ActionButton("OPEN GOOGLE PLAY PROTECT  →") {
+                    openGooglePlayProtect(context)
+                }
+                SectionCard(
+                    "MALWARE SCAN LIMITATION",
+                    "This app's local review is not an antivirus scan. The official Play Protect scan runs separately inside Google Play services / Google Play Store.",
                     Red
                 )
             }
@@ -1253,8 +1282,7 @@ private fun AppScannerPage() {
     }
     SectionCard("Important limitation", "Android limits which installed apps this app can see. This review checks declared dangerous permissions for visible launchable apps; it does not inspect app code, prove malware presence, or replace Google Play Protect.", Red)
     ActionButton("OPEN GOOGLE PLAY PROTECT") {
-        val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
-        if (intent != null) context.startActivity(intent) else context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+        openGooglePlayProtect(context)
     }
 }
 
