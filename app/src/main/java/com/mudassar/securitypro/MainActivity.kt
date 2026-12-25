@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +32,9 @@ import androidx.compose.ui.unit.sp
 import java.net.IDN
 import java.net.URI
 import java.util.Locale
+import java.security.MessageDigest
+import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
 
 private val Bg = Color(0xFF02090D)
 private val Panel = Color(0xFF071820)
@@ -58,6 +63,7 @@ private fun MudassarApp() {
     val modules = listOf(
         Module("Security Check", "Device protection review", Red, "⚡"),
         Module("Link Checker", "Inspect links & messages", Cyan, "↗"),
+        Module("File Scanner", "Inspect selected files", Color(0xFF31D8FF), "⌕"),
         Module("Security Dashboard", "Device security status", Green, "盾"),
         Module("Device Info", "Hardware & Android", Color(0xFFB66BFF), "▣"),
         Module("Privacy & OTP", "Protect private data", Amber, "◉"),
@@ -101,6 +107,7 @@ private fun MudassarApp() {
                     when (page) {
                         "Security Check" -> SecurityCheckPage()
                         "Link Checker" -> LinkCheckerPage()
+                        "File Scanner" -> FileScannerPage()
                         "Security Dashboard" -> DashboardPage()
                         "Device Info" -> DeviceInfoPage()
                         "Privacy & OTP" -> PrivacyPage()
@@ -296,6 +303,77 @@ private fun LinkCheckerPage() {
     }
 }
 
+private data class FileScanResult(val name: String, val size: Long, val sha256: String, val findings: List<String>, val status: String, val safe: Boolean)
+
+private fun scanSelectedFile(context: android.content.Context, uri: Uri): FileScanResult {
+    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    } ?: "Selected file"
+    val findings = mutableListOf<String>()
+    val digest = MessageDigest.getInstance("SHA-256")
+    val preview = ByteArrayOutputStream()
+    var total = 0L
+    context.contentResolver.openInputStream(uri)?.use { stream ->
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > 100L * 1024L * 1024L) throw IllegalArgumentException("File is larger than the 100 MB scan limit.")
+            digest.update(buffer, 0, count)
+            if (preview.size() < 512 * 1024) {
+                val keep = minOf(count, 512 * 1024 - preview.size())
+                preview.write(buffer, 0, keep)
+            }
+        }
+    } ?: throw IllegalArgumentException("Could not open the selected file.")
+    val sample = preview.toByteArray().toString(Charsets.UTF_8).lowercase(Locale.ROOT)
+    val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+    if (ext in listOf("apk", "exe", "bat", "cmd", "com", "scr", "js", "vbs", "ps1", "sh")) {
+        findings.add("Executable or script file type: .$ext. Only open it if you trust its source.")
+    }
+    val patterns = listOf(
+        "powershell -enc" to "Encoded PowerShell command pattern",
+        "cmd.exe /c" to "Windows command execution pattern",
+        "chmod +x" to "Shell executable permission command",
+        "runtime.getruntime().exec" to "Java process execution pattern",
+        "http://" to "Unencrypted web address found in file content",
+        "eval(" to "Dynamic code evaluation pattern"
+    )
+    patterns.forEach { (pattern, label) -> if (sample.contains(pattern)) findings.add(label) }
+    if (total == 0L) findings.add("The selected file is empty.")
+    val hash = digest.digest().joinToString("") { "%02x".format(it) }
+    val safe = findings.isEmpty()
+    return FileScanResult(name, total, hash, findings, if (safe) "No configured warning patterns detected" else "Review recommended", safe)
+}
+
+@Composable
+private fun FileScannerPage() {
+    val context = LocalContext.current
+    var error by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<FileScanResult?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            error = ""
+            result = null
+            try { result = scanSelectedFile(context, uri) }
+            catch (e: Exception) { error = e.message ?: "Could not scan this file." }
+        }
+    }
+    Text("Choose a file on your phone. The app reads the selected file locally and calculates its SHA-256 fingerprint.", color = Muted, fontSize = 13.sp)
+    Spacer(Modifier.height(12.dp))
+    ActionButton("CHOOSE FILE & SCAN") { picker.launch(arrayOf("*/*")) }
+    if (error.isNotBlank()) SectionCard("Scan error", error, Red)
+    result?.let { scan ->
+        SectionCard("File", scan.name)
+        SectionCard("Size", scan.size.toString() + " bytes")
+        SectionCard("SHA-256 fingerprint", scan.sha256, Cyan)
+        SectionCard("Local result", scan.status, if (scan.safe) Green else Amber)
+        scan.findings.forEach { SectionCard("Warning", it, Amber) }
+        SectionCard("Important limitation", "This is a real local file inspection with hashing and basic pattern checks, not a full antivirus engine. It does not compare against a global malware database or prove a file is safe. Use Google Play Protect for Android app malware checks.", Red)
+    }
+}
+
 @Composable
 private fun DashboardPage() {
     val context = LocalContext.current
@@ -389,6 +467,7 @@ private fun OtherTab(tab: String, open: (String) -> Unit) {
         "SCAN" -> {
             SectionCard("Device checks", "Review Android lock and patch information. For malware scanning, use Google Play Protect.", Amber)
             ActionButton("OPEN SECURITY CHECK") { open("Security Check") }
+            ActionButton("SCAN A FILE") { open("File Scanner") }
         }
         else -> {
             SectionCard("App controls", "Review app permissions and open Android screen settings.")
