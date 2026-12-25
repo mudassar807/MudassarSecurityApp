@@ -102,16 +102,16 @@ private fun MudassarApp() {
                 if (page == "HOME" && tab == "HOME") {
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                         contentPadding = PaddingValues(top = 2.dp, bottom = 8.dp)
                     ) {
                         item { HomeHeader() }
                         item { SecurityHero() }
                         item { QuickDeviceMetrics() }
                         item {
-                            Text("CYBER DEFENSE CENTER", color = Cyan, fontSize = 11.sp,
+                            Text("CYBER DEFENSE CENTER", color = Cyan, fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 5.dp, bottom = 3.dp))
+                                modifier = Modifier.padding(top = 2.dp, bottom = 1.dp))
                         }
                         items(modules.chunked(2)) { pair ->
                             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -164,8 +164,8 @@ private fun MudassarApp() {
 private fun HomeHeader() {
     Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("MUDASSAR", color = Green, fontSize = 20.sp, fontWeight = FontWeight.Black, lineHeight = 22.sp)
-            Text("SECURITY PRO", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 23.sp)
+            Text("MUDASSAR", color = Green, fontSize = 18.sp, fontWeight = FontWeight.Black, lineHeight = 20.sp)
+            Text("SECURITY PRO", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 21.sp)
             Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         }
         Box(Modifier.size(42.dp).border(1.3.dp, Green, RoundedCornerShape(13.dp))
@@ -190,10 +190,10 @@ private fun SecurityHero() {
                 Brush.verticalGradient(listOf(Color(0xFF06432C), Color(0xFF05252B), Color(0xFF030D14))),
                 RoundedCornerShape(18.dp)
             )
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = 7.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(82.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val sw = 3.dp.toPx()
                 drawCircle(Green.copy(alpha = .10f), radius = size.minDimension * .49f)
@@ -225,16 +225,16 @@ private fun SecurityHero() {
         }
         Spacer(Modifier.width(7.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text("SECURITY STATUS", color = Green, fontSize = 14.sp, fontWeight = FontWeight.Black,
+            Text("SECURITY STATUS", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Black,
                 maxLines = 1)
             Text(if (secure) "DEVICE LOCK: SECURE" else "DEVICE LOCK: NOT SET",
                 color = if (secure) Color(0xFF8CFFB8) else Amber,
-                fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             Text("Local device protection check", color = Muted, fontSize = 8.sp, maxLines = 1)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(4.dp))
             Box(Modifier.fillMaxWidth().border(1.2.dp, Green, RoundedCornerShape(10.dp))
                 .background(Color(0xFF03120F), RoundedCornerShape(10.dp))
-                .padding(horizontal = 8.dp, vertical = 6.dp)) {
+                .padding(horizontal = 7.dp, vertical = 4.dp)) {
                 Column {
                     Text(if (secure) "SCREEN LOCK ENABLED" else "ENABLE SCREEN LOCK",
                         color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -242,7 +242,7 @@ private fun SecurityHero() {
                         color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Medium)
                 }
             }
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(3.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 StatusPill("ANDROID", Build.VERSION.RELEASE, Cyan, Modifier.weight(1f))
                 StatusPill("PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" },
@@ -265,7 +265,7 @@ private fun StatusPill(label: String, value: String, tint: Color, modifier: Modi
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(65.dp)
+        modifier.height(56.dp)
             .border(3.dp, module.color.copy(alpha = .16f), RoundedCornerShape(17.dp))
             .background(
                 Brush.verticalGradient(listOf(module.color.copy(alpha = .23f), Color(0xFF071820), Color(0xFF02090D))),
@@ -295,8 +295,8 @@ private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: (
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
-            NeonModuleIcon(module.title, module.color, Modifier.size(37.dp))
-            Spacer(Modifier.height(2.dp))
+            NeonModuleIcon(module.title, module.color, Modifier.size(30.dp))
+            Spacer(Modifier.height(1.dp))
             Text(module.title, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
                 maxLines = 2, lineHeight = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
