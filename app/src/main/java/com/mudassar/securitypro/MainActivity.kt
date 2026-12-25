@@ -177,35 +177,73 @@ private fun SecurityHero() {
         animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
         label = "shieldRotation"
     )
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)
-        .border(1.4.dp, Green.copy(alpha = .95f), RoundedCornerShape(17.dp))
-        .background(Brush.horizontalGradient(listOf(Color(0xFF063B2C), Color(0xFF061C20), Color(0xFF041016))), RoundedCornerShape(17.dp))
-        .padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp)
+            .border(1.8.dp, Green, RoundedCornerShape(20.dp))
+            .background(
+                Brush.verticalGradient(listOf(Color(0xFF063C2B), Color(0xFF052329), Color(0xFF030D14))),
+                RoundedCornerShape(20.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val sw = 1.8.dp.toPx()
-                drawCircle(Green.copy(alpha = .22f), style = Stroke(sw))
-                drawCircle(Cyan.copy(alpha = .25f), radius = size.minDimension * .39f, style = Stroke(sw))
+                val sw = 2.8.dp.toPx()
+                drawCircle(Green.copy(alpha = .10f), radius = size.minDimension * .49f)
+                drawCircle(Cyan.copy(alpha = .24f), radius = size.minDimension * .40f, style = Stroke(sw))
                 rotate(spin) {
-                    drawArc(Green, -80f, 115f, false, style = Stroke(sw * 2, cap = StrokeCap.Round))
-                    drawArc(Cyan, 105f, 70f, false, style = Stroke(sw * 2, cap = StrokeCap.Round))
+                    drawArc(Green, -95f, 125f, false, style = Stroke(sw * 2.1f, cap = StrokeCap.Round))
+                    drawArc(Cyan, 100f, 105f, false, style = Stroke(sw * 2.1f, cap = StrokeCap.Round))
                 }
+                val cx = size.width / 2f
+                val shield = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(cx, size.height * .13f)
+                    lineTo(size.width * .78f, size.height * .27f)
+                    lineTo(size.width * .73f, size.height * .60f)
+                    quadraticTo(cx, size.height * .88f, size.width * .27f, size.height * .60f)
+                    lineTo(size.width * .22f, size.height * .27f)
+                    close()
+                }
+                drawPath(shield, Green.copy(alpha = .22f))
+                drawPath(shield, Green, style = Stroke(sw * 1.8f, cap = StrokeCap.Round))
+                drawRoundRect(Cyan, androidx.compose.ui.geometry.Offset(cx - size.width*.14f, size.height*.43f),
+                    androidx.compose.ui.geometry.Size(size.width*.28f, size.height*.22f),
+                    androidx.compose.ui.geometry.CornerRadius(size.width*.035f), style = Stroke(sw*1.7f))
+                drawArc(Cyan, 180f, 180f, false,
+                    androidx.compose.ui.geometry.Offset(cx-size.width*.095f,size.height*.31f),
+                    androidx.compose.ui.geometry.Size(size.width*.19f,size.height*.25f),
+                    style=Stroke(sw*1.7f))
+                drawCircle(Cyan, sw*.85f, androidx.compose.ui.geometry.Offset(cx,size.height*.52f))
             }
-            Text("🛡", fontSize = 34.sp)
         }
-        Spacer(Modifier.width(9.dp))
-        Column(Modifier.weight(1f)) {
-            Text(if (secure) "DEVICE STATUS: SECURE" else "DEVICE STATUS: CHECK LOCK",
-                color = if (secure) Green else Amber, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("Local device checks • No fake score", color = Muted, fontSize = 8.sp, maxLines = 1)
-            Spacer(Modifier.height(5.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                StatusPill("ANDROID", Build.VERSION.RELEASE, Cyan, Modifier.weight(1f))
-                StatusPill("PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" }, Green, Modifier.weight(1f))
-            }
+        Text("MUDASSAR SECURITY PRO", color = Green, fontSize = 15.sp, fontWeight = FontWeight.Black)
+        Text(if (secure) "DEVICE LOCK: PROTECTED" else "DEVICE LOCK: NOT ENABLED",
+            color = if (secure) Color(0xFF7CFFB7) else Amber, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        Text("LOCAL SECURITY CHECK • REAL DEVICE STATUS", color = Muted, fontSize = 8.sp,
+            fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(7.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("LOCK CHECK", color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text(if (secure) "PASSED" else "ACTION NEEDED", color = if (secure) Green else Amber,
+                fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.fillMaxWidth().height(9.dp)
+            .border(1.dp, Green.copy(alpha = .8f), RoundedCornerShape(8.dp))
+            .background(Color(0xFF09131A), RoundedCornerShape(8.dp)).padding(1.dp)) {
+            if (secure) Box(Modifier.fillMaxWidth().fillMaxHeight()
+                .background(Brush.horizontalGradient(listOf(Green, Cyan)), RoundedCornerShape(7.dp)))
+        }
+        Spacer(Modifier.height(7.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            StatusPill("ANDROID", Build.VERSION.RELEASE, Cyan, Modifier.weight(1f))
+            StatusPill("PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" }, Green, Modifier.weight(1f))
         }
     }
 }
+
 @Composable
 private fun StatusPill(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
     Row(modifier.border(1.dp, tint.copy(alpha = .40f), RoundedCornerShape(8.dp))
@@ -219,7 +257,7 @@ private fun StatusPill(label: String, value: String, tint: Color, modifier: Modi
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(84.dp)
+        modifier.height(74.dp)
             .border(3.dp, module.color.copy(alpha = .16f), RoundedCornerShape(17.dp))
             .background(
                 Brush.verticalGradient(listOf(module.color.copy(alpha = .23f), Color(0xFF071820), Color(0xFF02090D))),
@@ -249,7 +287,7 @@ private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: (
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
-            NeonModuleIcon(module.title, module.color, Modifier.size(46.dp))
+            NeonModuleIcon(module.title, module.color, Modifier.size(42.dp))
             Spacer(Modifier.height(2.dp))
             Text(module.title, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
                 maxLines = 2, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
