@@ -15,3 +15,6 @@ Security Check module: real local checks for screen lock, USB debugging, develop
 
 Security Check completion: screen lock, USB debugging, encryption, patch age, automatic date/time, developer options and Android version with per-check recommendations.
 Source commit: ad08c4c445c1f2b6a0139dc0a008a20f17bb1113
+
+Security Check refinement: report encryption as unverified informational status and open the Android system update screen directly where available.
+Source commit: 2fa02fe2f54827ff173455127e25c1f790c15240
