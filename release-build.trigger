@@ -86,3 +86,8 @@ Source commit: 43c0b2c6208963cc7a6fe727d8f6996cb3733d8f
 Build trigger 2026-12-25.
 
 Security Check cyber animation and layout update 2026-12-25 build 51
+
+
+Security Check HUD refinement: taller animated red shield, thicker scan rail with cyber HUD tick marks, and slower visible scan sequence to match the requested second reference design.
+Source commit: b2165eed1b83bfe356ad272ebd40cd01d6fa218b
+Build trigger 2026-12-25.
