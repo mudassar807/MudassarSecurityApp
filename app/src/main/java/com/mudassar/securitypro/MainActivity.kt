@@ -155,68 +155,53 @@ private fun MudassarApp() {
 
 @Composable
 private fun HomeHeader() {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 9.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("MUDASSAR", color = Green, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.width(7.dp))
-                    Text("● ONLINE", color = Cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                }
-                Text("SECURITY PRO", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            }
-            Box(Modifier.size(52.dp).border(1.dp, Green.copy(alpha = .75f), RoundedCornerShape(18.dp))
-                .background(Panel, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                Text("⚙", color = Green, fontSize = 29.sp)
-            }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("MUDASSAR", color = Green, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            Text("SECURITY PRO", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+        Box(Modifier.size(54.dp).border(1.5.dp, Green, RoundedCornerShape(17.dp))
+            .background(Color(0xFF05251F), RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
+            Text("⚙", color = Green, fontSize = 30.sp)
         }
     }
 }
-
 @Composable
 private fun SecurityHero() {
     val context = LocalContext.current
-    val secure = remember {
-        context.getSystemService(KeyguardManager::class.java).isDeviceSecure
-    }
+    val secure = remember { context.getSystemService(KeyguardManager::class.java).isDeviceSecure }
     val spin by rememberInfiniteTransition(label = "shieldPulse").animateFloat(
         initialValue = 0f, targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
         label = "shieldRotation"
     )
-    Column(Modifier.fillMaxWidth().padding(vertical = 9.dp)
-        .border(1.5.dp, Green.copy(alpha = .9f), RoundedCornerShape(25.dp))
-        .background(Brush.verticalGradient(listOf(Color(0xFF07352E), Color(0xFF071B24), Color(0xFF06131A))), RoundedCornerShape(25.dp))
-        .padding(15.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)
+        .border(1.5.dp, Green.copy(alpha = .95f), RoundedCornerShape(20.dp))
+        .background(Brush.verticalGradient(listOf(Color(0xFF063B2C), Color(0xFF061C20), Color(0xFF041016))), RoundedCornerShape(20.dp))
+        .padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(94.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val stroke = 2.dp.toPx()
-                drawCircle(Green.copy(alpha = .18f), style = Stroke(stroke))
-                drawCircle(Cyan.copy(alpha = .24f), radius = size.minDimension * .39f, style = Stroke(stroke))
+                val sw = 2.2.dp.toPx()
+                drawCircle(Green.copy(alpha = .22f), style = Stroke(sw))
+                drawCircle(Cyan.copy(alpha = .25f), radius = size.minDimension * .39f, style = Stroke(sw))
                 rotate(spin) {
-                    drawArc(Green, -75f, 105f, false, style = Stroke(stroke * 2, cap = StrokeCap.Round))
-                    drawArc(Cyan, 115f, 65f, false, style = Stroke(stroke * 2, cap = StrokeCap.Round))
+                    drawArc(Green, -80f, 115f, false, style = Stroke(sw * 2, cap = StrokeCap.Round))
+                    drawArc(Cyan, 105f, 70f, false, style = Stroke(sw * 2, cap = StrokeCap.Round))
                 }
             }
-            Text("🛡", fontSize = 43.sp)
+            Text("🛡", fontSize = 48.sp)
         }
-        Text("DEVICE SECURITY STATUS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(5.dp))
-        Text(if (secure) "SCREEN LOCK ENABLED" else "SCREEN LOCK NOT SET",
-            color = if (secure) Green else Amber, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
-            maxLines = 2)
-        Text("LOCAL DEVICE CHECKS  •  NOT A MALWARE SCAN", color = Muted,
-            fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusPill("DEVICE LOCK", if (secure) "ON" else "OFF", if (secure) Green else Amber, Modifier.weight(1f))
+        Text("DEVICE STATUS: ${if (secure) "SCREEN LOCK ON" else "LOCK NOT SET"}",
+            color = if (secure) Green else Amber, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Local device checks • No fake security score", color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             StatusPill("ANDROID", Build.VERSION.RELEASE, Cyan, Modifier.weight(1f))
-            StatusPill("PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" }, Green, Modifier.weight(1f))
+            StatusPill("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" }, Green, Modifier.weight(1f))
         }
     }
 }
-
 @Composable
 private fun StatusPill(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
     Column(modifier.border(1.dp, tint.copy(alpha = .45f), RoundedCornerShape(10.dp))
@@ -229,39 +214,37 @@ private fun StatusPill(label: String, value: String, tint: Color, modifier: Modi
 
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 150.dp).border(1.8.dp, module.color.copy(alpha = .95f), RoundedCornerShape(19.dp))
-        .background(Brush.verticalGradient(listOf(module.color.copy(alpha = .19f), Color(0xFF071820), Color(0xFF041016))),
-            RoundedCornerShape(19.dp)).clickable(onClick = onClick).padding(11.dp),
+    Column(modifier.heightIn(min = 112.dp).border(1.7.dp, module.color, RoundedCornerShape(17.dp))
+        .background(Brush.verticalGradient(listOf(module.color.copy(alpha = .20f), Color(0xFF071820), Color(0xFF030B11))),
+            RoundedCornerShape(17.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(48.dp).border(1.dp, module.color.copy(alpha = .5f), RoundedCornerShape(15.dp))
-            .background(module.color.copy(alpha = .09f), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
-            Text(module.symbol, color = module.color, fontSize = 29.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.size(43.dp).border(1.dp, module.color.copy(alpha = .7f), RoundedCornerShape(14.dp))
+            .background(module.color.copy(alpha = .12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Text(module.symbol, color = module.color, fontSize = 27.sp, fontWeight = FontWeight.Black)
         }
-        Spacer(Modifier.height(9.dp))
-        Text(module.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
-            maxLines = 2, lineHeight = 17.sp)
-        Spacer(Modifier.height(3.dp))
-        Text(module.subtitle, color = Muted, fontSize = 9.sp, maxLines = 2, lineHeight = 12.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(module.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+            maxLines = 2, lineHeight = 14.sp)
     }
 }
-
 @Composable
 private fun SectionCard(title: String, body: String, tint: Color = Cyan) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).border(1.dp, tint.copy(alpha = .6f),
-        RoundedCornerShape(14.dp)).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-        Text(title, color = tint, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)
+        .border(1.2.dp, tint.copy(alpha = .85f), RoundedCornerShape(15.dp))
+        .background(Brush.verticalGradient(listOf(tint.copy(alpha = .13f), Color(0xFF06131B))), RoundedCornerShape(15.dp))
+        .padding(14.dp)) {
+        Text(title, color = tint, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         Text(body, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
-
 @Composable
 private fun ActionButton(label: String, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF063B35), contentColor = Green),
-        shape = RoundedCornerShape(12.dp)) { Text(label, fontWeight = FontWeight.Bold) }
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+        .border(1.3.dp, Cyan, RoundedCornerShape(15.dp)),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF062B3C), contentColor = Cyan),
+        shape = RoundedCornerShape(15.dp)) { Text(label, fontWeight = FontWeight.ExtraBold) }
 }
-
 @Composable
 private fun SecurityCheckPage() {
     val context = LocalContext.current
@@ -709,12 +692,16 @@ private fun OtherTab(tab: String, open: (String) -> Unit) {
 
 @Composable
 private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-        .padding(vertical = 13.dp), horizontalArrangement = Arrangement.SpaceAround) {
-        listOf("HOME", "INBOX", "EXPLORE", "SCAN", "MORE").forEach { item ->
-            Text(item, color = if (selected == item) Green else Muted, fontSize = 10.sp,
-                fontWeight = if (selected == item) FontWeight.Bold else FontWeight.Normal,
-                modifier = Modifier.clickable { onSelect(item) }.padding(4.dp))
+    Row(Modifier.fillMaxWidth().background(Color(0xFF03120F), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+        .border(width = 1.dp, color = Green.copy(alpha = .55f), shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+        .padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceAround) {
+        listOf("HOME", "INBOX", "EXPLORE", "COPILOT").forEachIndexed { index, item ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.clickable { onSelect(item) }.padding(horizontal = 5.dp)) {
+                Text(listOf("⌂", "✉", "🚀", "♧")[index], color = if (selected == item) Green else Muted, fontSize = 20.sp)
+                Text(item, color = if (selected == item) Green else Muted, fontSize = 8.sp,
+                    fontWeight = if (selected == item) FontWeight.Bold else FontWeight.Normal)
+            }
         }
     }
 }
