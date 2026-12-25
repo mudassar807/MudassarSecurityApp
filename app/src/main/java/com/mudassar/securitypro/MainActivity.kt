@@ -541,7 +541,6 @@ private data class SecurityFinding(
     val informational: Boolean = false
 )
 
-@Composable
 private fun openGooglePlayProtect(context: Context) {
     // Google Play Services exposes this settings destination on supported devices.
     // It is not a malware-scan API; the user starts the official scan in Google's UI.
@@ -563,6 +562,7 @@ private fun openGooglePlayProtect(context: Context) {
     }
 }
 
+@Composable
 private fun SecurityCheckPage() {
     val context = LocalContext.current
     val keyguard = context.getSystemService(KeyguardManager::class.java)
