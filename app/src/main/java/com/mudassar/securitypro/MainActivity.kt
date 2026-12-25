@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -123,14 +124,16 @@ private fun MudassarApp() {
 
 @Composable
 private fun HomeHeader() {
-    Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("MUDASSAR", color = Green, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                Text("SECURITY PRO", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Muted, fontSize = 9.sp)
+                Text("MUDASSAR", color = Green, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Text("SECURITY PRO", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text("⚙", color = Green, fontSize = 27.sp)
+            Text("⚙", color = Green, fontSize = 31.sp, modifier = Modifier
+                .border(1.dp, Green.copy(alpha = .55f), RoundedCornerShape(50))
+                .padding(8.dp))
         }
     }
 }
@@ -142,31 +145,33 @@ private fun SecurityHero() {
         val km = context.getSystemService(KeyguardManager::class.java)
         km.isDeviceSecure
     }
-    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 148.dp).padding(vertical = 2.dp)
-        .border(1.dp, Green.copy(alpha = .65f), RoundedCornerShape(22.dp))
-        .background(Panel, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("⬡", color = Green, fontSize = 46.sp, fontWeight = FontWeight.Black)
-            Text("DEVICE SECURITY STATUS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Box(Modifier.fillMaxWidth().padding(vertical = 9.dp).heightIn(min = 174.dp)
+        .border(1.5.dp, Green.copy(alpha = .85f), RoundedCornerShape(24.dp))
+        .background(Brush.verticalGradient(listOf(Color(0xFF092A29), Color(0xFF06151D), Color(0xFF071820))), RoundedCornerShape(24.dp)),
+        contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) {
+            Text("⬡", color = Green, fontSize = 56.sp, fontWeight = FontWeight.Black)
+            Text("DEVICE SECURITY STATUS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(if (secure) "SCREEN LOCK ENABLED" else "SCREEN LOCK NOT SET",
-                color = if (secure) Green else Amber, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                color = if (secure) Green else Amber, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
                 maxLines = 2)
             Text("Based on Android device-lock setting • Not a malware scan",
-                color = Muted, fontSize = 8.sp, maxLines = 2)
+                color = Muted, fontSize = 9.sp, maxLines = 2)
         }
     }
 }
 
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 126.dp).border(1.5.dp, module.color, RoundedCornerShape(15.dp))
-        .background(Panel, RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(9.dp),
+    Column(modifier.heightIn(min = 142.dp).border(1.7.dp, module.color, RoundedCornerShape(18.dp))
+        .background(Brush.verticalGradient(listOf(module.color.copy(alpha = .13f), Panel, Color(0xFF041016))),
+            RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(module.symbol, color = module.color, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(5.dp))
-        Text(module.title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-            maxLines = 2, lineHeight = 14.sp)
-        Text(module.subtitle, color = Muted, fontSize = 8.sp, maxLines = 2, lineHeight = 11.sp)
+        Text(module.symbol, color = module.color, fontSize = 31.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(7.dp))
+        Text(module.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+            maxLines = 2, lineHeight = 16.sp)
+        Text(module.subtitle, color = Muted, fontSize = 9.sp, maxLines = 2, lineHeight = 12.sp)
     }
 }
 
@@ -264,6 +269,7 @@ private fun inspectLink(raw: String): List<LinkFinding> {
 
 @Composable
 private fun LinkCheckerPage() {
+    val context = LocalContext.current
     var text by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<List<LinkFinding>>(emptyList()) }
     Column {
