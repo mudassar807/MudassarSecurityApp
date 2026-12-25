@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -136,16 +146,21 @@ private fun MudassarApp() {
 
 @Composable
 private fun HomeHeader() {
-    Column(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("MUDASSAR", color = Green, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                Text("SECURITY PRO", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("MUDASSAR", color = Green, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.width(7.dp))
+                    Text("● ONLINE", color = Cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("SECURITY PRO", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                 Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text("⚙", color = Green, fontSize = 31.sp, modifier = Modifier
-                .border(1.dp, Green.copy(alpha = .55f), RoundedCornerShape(50))
-                .padding(8.dp))
+            Box(Modifier.size(52.dp).border(1.dp, Green.copy(alpha = .75f), RoundedCornerShape(18.dp))
+                .background(Panel, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                Text("⚙", color = Green, fontSize = 29.sp)
+            }
         }
     }
 }
@@ -154,35 +169,69 @@ private fun HomeHeader() {
 private fun SecurityHero() {
     val context = LocalContext.current
     val secure = remember {
-        val km = context.getSystemService(KeyguardManager::class.java)
-        km.isDeviceSecure
+        context.getSystemService(KeyguardManager::class.java).isDeviceSecure
     }
-    Box(Modifier.fillMaxWidth().padding(vertical = 9.dp).heightIn(min = 174.dp)
-        .border(1.5.dp, Green.copy(alpha = .85f), RoundedCornerShape(24.dp))
-        .background(Brush.verticalGradient(listOf(Color(0xFF092A29), Color(0xFF06151D), Color(0xFF071820))), RoundedCornerShape(24.dp)),
-        contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) {
-            Text("⬡", color = Green, fontSize = 56.sp, fontWeight = FontWeight.Black)
-            Text("DEVICE SECURITY STATUS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text(if (secure) "SCREEN LOCK ENABLED" else "SCREEN LOCK NOT SET",
-                color = if (secure) Green else Amber, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
-                maxLines = 2)
-            Text("Based on Android device-lock setting • Not a malware scan",
-                color = Muted, fontSize = 9.sp, maxLines = 2)
+    val spin by rememberInfiniteTransition(label = "shieldPulse").animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
+        label = "shieldRotation"
+    )
+    Column(Modifier.fillMaxWidth().padding(vertical = 9.dp)
+        .border(1.5.dp, Green.copy(alpha = .9f), RoundedCornerShape(25.dp))
+        .background(Brush.verticalGradient(listOf(Color(0xFF07352E), Color(0xFF071B24), Color(0xFF06131A))), RoundedCornerShape(25.dp))
+        .padding(15.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = 2.dp.toPx()
+                drawCircle(Green.copy(alpha = .18f), style = Stroke(stroke))
+                drawCircle(Cyan.copy(alpha = .24f), radius = size.minDimension * .39f, style = Stroke(stroke))
+                rotate(spin) {
+                    drawArc(Green, -75f, 105f, false, style = Stroke(stroke * 2, cap = StrokeCap.Round))
+                    drawArc(Cyan, 115f, 65f, false, style = Stroke(stroke * 2, cap = StrokeCap.Round))
+                }
+            }
+            Text("🛡", fontSize = 43.sp)
+        }
+        Text("DEVICE SECURITY STATUS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(5.dp))
+        Text(if (secure) "SCREEN LOCK ENABLED" else "SCREEN LOCK NOT SET",
+            color = if (secure) Green else Amber, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
+            maxLines = 2)
+        Text("LOCAL DEVICE CHECKS  •  NOT A MALWARE SCAN", color = Muted,
+            fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusPill("DEVICE LOCK", if (secure) "ON" else "OFF", if (secure) Green else Amber, Modifier.weight(1f))
+            StatusPill("ANDROID", Build.VERSION.RELEASE, Cyan, Modifier.weight(1f))
+            StatusPill("PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" }, Green, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
+private fun StatusPill(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
+    Column(modifier.border(1.dp, tint.copy(alpha = .45f), RoundedCornerShape(10.dp))
+        .background(Color(0xFF06131B), RoundedCornerShape(10.dp)).padding(vertical = 8.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = Muted, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = tint, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+@Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 142.dp).border(1.7.dp, module.color, RoundedCornerShape(18.dp))
-        .background(Brush.verticalGradient(listOf(module.color.copy(alpha = .13f), Panel, Color(0xFF041016))),
-            RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(10.dp),
+    Column(modifier.heightIn(min = 150.dp).border(1.8.dp, module.color.copy(alpha = .95f), RoundedCornerShape(19.dp))
+        .background(Brush.verticalGradient(listOf(module.color.copy(alpha = .19f), Color(0xFF071820), Color(0xFF041016))),
+            RoundedCornerShape(19.dp)).clickable(onClick = onClick).padding(11.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(module.symbol, color = module.color, fontSize = 31.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(7.dp))
-        Text(module.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
-            maxLines = 2, lineHeight = 16.sp)
+        Box(Modifier.size(48.dp).border(1.dp, module.color.copy(alpha = .5f), RoundedCornerShape(15.dp))
+            .background(module.color.copy(alpha = .09f), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+            Text(module.symbol, color = module.color, fontSize = 29.sp, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(9.dp))
+        Text(module.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+            maxLines = 2, lineHeight = 17.sp)
+        Spacer(Modifier.height(3.dp))
         Text(module.subtitle, color = Muted, fontSize = 9.sp, maxLines = 2, lineHeight = 12.sp)
     }
 }
