@@ -1,2 +1,2 @@
-Build request: neon mockup feature screens and dashboard visuals.
-Source commit: 486ed372462471c0b2ea23a06a4a8bc271c38e44
+Build request: full cyber mockup visual pass for all module screens.
+Source commit: b37ed59b250200dab9a4da38352b75c0c2372152
