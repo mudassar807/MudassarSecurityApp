@@ -35,6 +35,9 @@ import java.util.Locale
 import java.security.MessageDigest
 import android.provider.OpenableColumns
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Bg = Color(0xFF02090D)
 private val Panel = Color(0xFF071820)
@@ -352,17 +355,24 @@ private fun FileScannerPage() {
     val context = LocalContext.current
     var error by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<FileScanResult?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             error = ""
             result = null
-            try { result = scanSelectedFile(context, uri) }
-            catch (e: Exception) { error = e.message ?: "Could not scan this file." }
+            scanning = true
+            scope.launch {
+                try { result = withContext(Dispatchers.IO) { scanSelectedFile(context, uri) } }
+                catch (e: Exception) { error = e.message ?: "Could not scan this file." }
+                finally { scanning = false }
+            }
         }
     }
     Text("Choose a file on your phone. The app reads the selected file locally and calculates its SHA-256 fingerprint.", color = Muted, fontSize = 13.sp)
     Spacer(Modifier.height(12.dp))
-    ActionButton("CHOOSE FILE & SCAN") { picker.launch(arrayOf("*/*")) }
+    ActionButton(if (scanning) "SCANNING FILE…" else "CHOOSE FILE & SCAN") { if (!scanning) picker.launch(arrayOf("*/*")) }
+    if (scanning) SectionCard("Scanning", "Reading file and calculating SHA-256 fingerprint…", Cyan)
     if (error.isNotBlank()) SectionCard("Scan error", error, Red)
     result?.let { scan ->
         SectionCard("File", scan.name)
