@@ -782,7 +782,7 @@ private fun PermissionsPage() {
         item { SectionCard("PERMISSIONS UNDER CONTROL", "This page reports permissions requested by Mudassar Security Pro itself. Android limits visibility into permissions of other installed apps.", Cyan) }
         if (permissions.isEmpty()) item { SectionCard("NO PERMISSIONS DECLARED", "This version currently does not request sensitive Android permissions.", Green) }
         else items(permissions) { (name, granted) ->
-            item { SectionCard(name, if (granted) "GRANTED" else "NOT GRANTED", if (granted) Green else Muted) }
+            SectionCard(name, if (granted) "GRANTED" else "NOT GRANTED", if (granted) Green else Muted)
         }
         item { ActionButton("OPEN APP SETTINGS") {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
