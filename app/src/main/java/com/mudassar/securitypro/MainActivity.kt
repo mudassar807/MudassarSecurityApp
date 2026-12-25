@@ -207,24 +207,58 @@ private data class LinkFinding(val title: String, val detail: String, val risky:
 private fun inspectLink(raw: String): List<LinkFinding> {
     val input = raw.trim()
     if (input.isEmpty()) return listOf(LinkFinding("Enter a link first", "Paste a URL or message to inspect.", false))
-    val matches = Regex("(?i)(https?://|www\\.)[^\\s<>]+").findAll(input).map { it.value.trimEnd('.', ',', ')', ']', '!', '?') }.toList()
-    val candidate = matches.firstOrNull() ?: input
-    val normalized = if (candidate.startsWith("www.", true)) "https://$candidate" else candidate
-    val uri = try { URI(normalized) } catch (_: Exception) { null }
-    val host = uri?.host?.lowercase(Locale.ROOT)
-    val findings = mutableListOf<LinkFinding>()
-    if (uri == null || host.isNullOrBlank()) {
-        findings.add(LinkFinding("Could not identify a valid web address", "Check the spelling and include a domain such as example.com.", true))
-        return findings
+
+    // Find web addresses inside either a pasted URL or a longer message.
+    val urlPattern = Regex(
+        "(?i)(?:(?:https?://|www\\.)[^\\s<>]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}(?:/[^\\s<>]*)?)"
+    )
+    val candidates = urlPattern.findAll(input)
+        .map { it.value.trimEnd('.', ',', ')', ']', '!', '?', ';', ':') }
+        .distinct()
+        .take(5)
+        .toList()
+
+    if (candidates.isEmpty()) {
+        return listOf(LinkFinding("No web link found", "The text does not contain a recognizable website address. Check the message manually and do not share OTPs or passwords.", false))
     }
-    if (uri.scheme.equals("http", true)) findings.add(LinkFinding("Unencrypted HTTP", "The connection does not use HTTPS. Avoid entering passwords or payment details.", true))
-    if (host.matches(Regex("\\d{1,3}(\\.\\d{1,3}){3}"))) findings.add(LinkFinding("IP-address destination", "The link points directly to an IP address rather than a normal domain.", true))
-    if (host.startsWith("xn--") || host.split('.').any { it.startsWith("xn--") }) findings.add(LinkFinding("Internationalized domain", "This domain uses encoded characters. Check carefully for look-alike characters.", true))
-    if (host.count { it == '-' } >= 3 || host.length > 45) findings.add(LinkFinding("Unusual domain format", "The domain has patterns sometimes used in deceptive links.", true))
-    if (Regex("(?i)(login|verify|secure|account|wallet|bank|update|otp)").containsMatchIn(input))
-        findings.add(LinkFinding("Sensitive-action wording", "The URL or message mentions account verification or credentials. Never share OTPs or passwords.", true))
-    if (Regex("@|%40").containsMatchIn(uri.rawAuthority ?: "")) findings.add(LinkFinding("Misleading address format", "An @ symbol in the address section can hide the real destination.", true))
-    if (findings.isEmpty()) findings.add(LinkFinding("No obvious warning pattern found", "This limited offline check found no common red flags. It does NOT prove the link is safe.", false))
+
+    val findings = mutableListOf<LinkFinding>()
+    candidates.forEachIndexed { index, candidate ->
+        val normalized = when {
+            candidate.startsWith("www.", true) -> "https://$candidate"
+            candidate.startsWith("http://", true) || candidate.startsWith("https://", true) -> candidate
+            else -> "https://$candidate"
+        }
+        val uri = try { URI(normalized) } catch (_: Exception) { null }
+        val host = uri?.host?.lowercase(Locale.ROOT)
+        val prefix = if (candidates.size > 1) "Link ${index + 1}: " else ""
+
+        if (uri == null || host.isNullOrBlank() || host.startsWith(".") || host.endsWith(".")) {
+            findings.add(LinkFinding(prefix + "Could not validate this address", candidate, true))
+            return@forEachIndexed
+        }
+
+        var warnings = 0
+        if (uri.scheme.equals("http", true)) {
+            findings.add(LinkFinding(prefix + "Unencrypted HTTP", "The connection does not use HTTPS. Avoid entering passwords or payment details.", true)); warnings++
+        }
+        if (host.matches(Regex("\\d{1,3}(\\.\\d{1,3}){3}"))) {
+            findings.add(LinkFinding(prefix + "IP-address destination", "The link points directly to an IP address rather than a normal domain.", true)); warnings++
+        }
+        if (host.split('.').any { it.startsWith("xn--") }) {
+            findings.add(LinkFinding(prefix + "Encoded international domain", "This domain uses encoded characters. Check carefully for look-alike characters.", true)); warnings++
+        }
+        if (host.count { it == '-' } >= 3 || host.length > 45) {
+            findings.add(LinkFinding(prefix + "Unusual domain format", "The domain has patterns sometimes used in deceptive links.", true)); warnings++
+        }
+        if (Regex("(?i)(login|verify|secure|account|wallet|bank|update|otp)").containsMatchIn(candidate)) {
+            findings.add(LinkFinding(prefix + "Sensitive-action wording", "The address mentions account verification or credentials. Never share OTPs or passwords.", true)); warnings++
+        }
+        if (uri.rawAuthority?.contains("@") == true) {
+            findings.add(LinkFinding(prefix + "Misleading address format", "An @ symbol in the address section can hide the real destination.", true)); warnings++
+        }
+        if (warnings == 0) findings.add(LinkFinding(prefix + "No obvious warning pattern found", "This limited offline check found no common red flags. It does NOT prove the link is safe.", false))
+    }
     return findings
 }
 
