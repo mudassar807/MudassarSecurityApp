@@ -58,3 +58,7 @@ Build trigger 2026-12-25.
 
 Security Check visual correction: larger layered glowing red shield, thicker illuminated red scan progress bar, and angular neon Stay Alert panel with clear warning and Play Protect guidance. Source commit: 5adf42b4c5d6374883b9935b3c101008d3c06287
 Build trigger 2026-12-25.
+
+Cancel Scan refinement: centered compact red neon pill matching reference image; retained functional cancel action.
+Source commit: 610ddceb7972b8c8d0d04e52c438f702980bf1ee
+Build trigger 2026-12-25.
