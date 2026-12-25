@@ -428,12 +428,16 @@ private fun inspectLaunchableApps(context: android.content.Context): List<AppPer
             val pkg = if (Build.VERSION.SDK_INT >= 33)
                 pm.getPackageInfo(appInfo.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(android.content.pm.PackageManager.GET_PERMISSIONS.toLong()))
             else @Suppress("DEPRECATION") pm.getPackageInfo(appInfo.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
-            val risky = pkg.requestedPermissions.orEmpty().filter { permission ->
-                try {
+            val risky = pkg.requestedPermissions.orEmpty().mapIndexedNotNull { index, permission ->
+                val isDangerous = try {
                     val p = pm.getPermissionInfo(permission, 0)
                     (p.protectionLevel and android.content.pm.PermissionInfo.PROTECTION_MASK_BASE) == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS
                 } catch (_: Exception) { false }
-            }.map { it.substringAfterLast('.') }.distinct().sorted()
+                if (!isDangerous) null else {
+                    val granted = (pkg.requestedPermissionsFlags?.getOrNull(index) ?: 0) and android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
+                    permission.substringAfterLast('.') + if (granted) " — GRANTED" else " — NOT GRANTED"
+                }
+            }.distinct().sorted()
             if (risky.isEmpty()) null else AppPermissionFinding(
                 pm.getApplicationLabel(appInfo).toString(), appInfo.packageName, risky
             )
