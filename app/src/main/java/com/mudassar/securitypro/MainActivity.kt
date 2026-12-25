@@ -828,38 +828,41 @@ private fun SecurityCheckPage() {
                     ) {
                         Box(
                             Modifier.size(22.dp)
+                                .background(
+                                    if (index < scanStep) Green.copy(alpha = .20f)
+                                    else if (scanning && index == scanStep) Color.White.copy(alpha = .08f)
+                                    else Color.Transparent,
+                                    RoundedCornerShape(50)
+                                )
                                 .border(
-                                    1.5.dp,
+                                    1.7.dp,
                                     when {
                                         index < scanStep -> Green
                                         scanning && index == scanStep -> Color.White
                                         else -> Muted.copy(alpha = .55f)
                                     },
                                     RoundedCornerShape(50)
-                                )
-                                .background(
-                                    when {
-                                        index < scanStep -> Green.copy(alpha = .18f)
-                                        scanning && index == scanStep -> Color.White.copy(alpha = .08f)
-                                        else -> Color.Transparent
-                                    },
-                                    RoundedCornerShape(50)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                when {
-                                    index < scanStep -> "✓"
-                                    scanning && index == scanStep -> "◌"
-                                    else -> "·"
-                                },
-                                color = when {
-                                    index < scanStep -> Green
-                                    scanning && index == scanStep -> Color.White
-                                    else -> Muted
-                                },
-                                fontSize = 13.sp, fontWeight = FontWeight.Black
-                            )
+                            if (index < scanStep) {
+                                Canvas(Modifier.fillMaxSize().padding(4.dp)) {
+                                    val check = androidx.compose.ui.graphics.Path().apply {
+                                        moveTo(size.width * .12f, size.height * .52f)
+                                        lineTo(size.width * .40f, size.height * .80f)
+                                        lineTo(size.width * .90f, size.height * .18f)
+                                    }
+                                    drawPath(check, Green, style = Stroke(2.8.dp.toPx(), cap = StrokeCap.Round))
+                                }
+                            } else if (scanning && index == scanStep) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(13.dp),
+                                    color = Color.White,
+                                    strokeWidth = 1.8.dp
+                                )
+                            } else {
+                                Box(Modifier.size(4.dp).background(Muted, RoundedCornerShape(50)))
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(stage, color = if (index < scanStep) Color.White else Muted,
@@ -914,7 +917,25 @@ private fun SecurityCheckPage() {
                         Text("OPEN GOOGLE PLAY PROTECT", fontWeight = FontWeight.Black, fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(5.dp))
-                    ActionButton("↻  RUN SECURITY CHECK AGAIN") { scanning = true }
+                    Button(
+                        onClick = { scanning = true },
+                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                            .border(1.4.dp, Cyan, RoundedCornerShape(13.dp)),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF062B3C),
+                            contentColor = Cyan
+                        ),
+                        shape = RoundedCornerShape(13.dp)
+                    ) {
+                        Text(
+                            "↻  RUN SECURITY CHECK AGAIN",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }
