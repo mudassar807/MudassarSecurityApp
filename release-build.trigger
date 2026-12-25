@@ -54,3 +54,7 @@ Build trigger 2026-12-25.
 Compile fix: remove duplicate contentPadding argument from Security Check rerun button.
 Source commit: 996496b16e63e180f5d6230c540e32f0b40c30f7
 Build trigger 2026-12-25.
+
+
+Security Check visual correction: larger layered glowing red shield, thicker illuminated red scan progress bar, and angular neon Stay Alert panel with clear warning and Play Protect guidance. Source commit: 5adf42b4c5d6374883b9935b3c101008d3c06287
+Build trigger 2026-12-25.
