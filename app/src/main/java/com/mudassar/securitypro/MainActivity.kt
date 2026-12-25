@@ -55,6 +55,7 @@ import android.provider.OpenableColumns
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private val Bg = Color(0xFF02090D)
@@ -581,12 +582,10 @@ private fun SecurityCheckPage() {
             !adbEnabled
         ),
         SecurityFinding(
-            "DEVICE ENCRYPTION",
-            "INFO",
+            "DEVICE ENCRYPTION", "INFO",
             "This app cannot independently verify the live encryption state on this Android device.",
             "Review Security or Privacy settings on your phone, or check the device manufacturer's security documentation. This app cannot enable or change encryption.",
-            true,
-            informational = true
+            true, informational = true
         ),
         SecurityFinding(
             "SECURITY PATCH",
@@ -607,88 +606,246 @@ private fun SecurityCheckPage() {
             if (developerOptions) "INFO" else "PASS",
             if (developerOptions) "Developer options are enabled. This is not automatically unsafe." else "Developer options are off.",
             if (developerOptions) "If you do not use developer tools, review these settings and turn them off if appropriate." else "No action needed.",
-            true,
-            informational = developerOptions
+            true, informational = developerOptions
         ),
         SecurityFinding(
-            "ANDROID VERSION",
-            "INFO",
+            "ANDROID VERSION", "INFO",
             "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}.",
             "Install system updates provided for your device.",
-            true,
-            informational = true
+            true, informational = true
         )
+    )
+
+    val stages = listOf(
+        "Checking screen lock configuration",
+        "Reviewing USB debugging setting",
+        "Checking automatic date and time",
+        "Reviewing Android security patch",
+        "Preparing local security report"
+    )
+    var scanning by remember { mutableStateOf(true) }
+    var scanStep by remember { mutableIntStateOf(0) }
+    var scanComplete by remember { mutableStateOf(false) }
+    var wasCancelled by remember { mutableStateOf(false) }
+    LaunchedEffect(scanning) {
+        if (scanning) {
+            scanStep = 0
+            scanComplete = false
+            wasCancelled = false
+            for (step in 1..stages.size) {
+                delay(520)
+                scanStep = step
+            }
+            scanComplete = true
+            scanning = false
+        }
+    }
+
+    val rotation by rememberInfiniteTransition(label = "securityScanShield").animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(5000, easing = LinearEasing), RepeatMode.Restart),
+        label = "securityShieldRotation"
     )
     val warningCount = findings.count { !it.passed }
     val statusTitle = if (warningCount == 0) "ALL AVAILABLE CHECKS PASSED" else "$warningCount ITEMS NEED ATTENTION"
     val statusTint = if (warningCount == 0) Green else Amber
-    val pulse by rememberInfiniteTransition(label = "securityScan").animateFloat(
-        initialValue = .35f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "scanPulse"
-    )
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        item { CyberHero("SECURITY CHECK", "Reviewing Android security settings on this device", "🛡", Red) }
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
         item {
-            Row(Modifier.fillMaxWidth()
-                .border(1.5.dp, statusTint.copy(alpha = pulse), RoundedCornerShape(14.dp))
-                .background(statusTint.copy(alpha = .10f), RoundedCornerShape(14.dp))
-                .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (warningCount == 0) "✓" else "!", color = statusTint, fontSize = 27.sp)
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(statusTitle, color = statusTint, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                    Text("${findings.size} local checks reviewed • No fake security score",
-                        color = Color.White, fontSize = 11.sp)
-                    Text("These checks do not scan for malware.", color = Muted, fontSize = 10.sp)
+            Column(
+                Modifier.fillMaxWidth()
+                    .border(1.6.dp, Red, RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.verticalGradient(listOf(Color(0xFF260B15), Color(0xFF090E17), Color.Black)),
+                        RoundedCornerShape(18.dp)
+                    )
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(Modifier.fillMaxWidth().height(138.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val sw = 3.dp.toPx()
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        drawLine(Red.copy(alpha = .32f), androidx.compose.ui.geometry.Offset(8f, cy),
+                            androidx.compose.ui.geometry.Offset(size.width * .27f, cy), sw)
+                        drawLine(Red.copy(alpha = .32f), androidx.compose.ui.geometry.Offset(size.width * .73f, cy),
+                            androidx.compose.ui.geometry.Offset(size.width - 8f, cy), sw)
+                        drawCircle(Red.copy(alpha = .22f), size.minDimension * .48f,
+                            androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(sw))
+                        rotate(rotation, androidx.compose.ui.geometry.Offset(cx, cy)) {
+                            drawArc(Red, -80f, 95f, false,
+                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.47f,cy-size.minDimension*.47f),
+                                androidx.compose.ui.geometry.Size(size.minDimension*.94f,size.minDimension*.94f),
+                                style = Stroke(sw*1.5f, cap = StrokeCap.Round))
+                        }
+                        val shield = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(cx, cy-size.height*.43f)
+                            lineTo(cx+size.width*.19f, cy-size.height*.30f)
+                            lineTo(cx+size.width*.16f, cy+size.height*.12f)
+                            quadraticTo(cx, cy+size.height*.48f, cx-size.width*.16f, cy+size.height*.12f)
+                            lineTo(cx-size.width*.19f, cy-size.height*.30f)
+                            close()
+                        }
+                        drawPath(shield, Color(0xFF3D0713).copy(alpha=.8f))
+                        drawPath(shield, Red, style = Stroke(sw*1.7f))
+                    }
+                    Text("!", color = Red, fontSize = 68.sp, fontWeight = FontWeight.Black)
+                }
+                Text(
+                    if (scanning) "SCANNING DEVICE SETTINGS..." else if (scanComplete) "SECURITY CHECK COMPLETE" else "SCAN CANCELLED",
+                    color = Red, fontSize = 20.sp, fontWeight = FontWeight.Black
+                )
+                Text(
+                    if (scanning) "Reviewing security settings available to this app"
+                    else if (scanComplete) "Your local device check is ready"
+                    else "The local check was stopped before completion",
+                    color = Color.White, fontSize = 12.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(13.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(12.dp)
+                        .border(1.dp, Red.copy(alpha=.8f), RoundedCornerShape(50.dp))
+                        .background(Color(0xFF210711), RoundedCornerShape(50.dp))
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(if (scanComplete) 1f else scanStep / stages.size.toFloat())
+                            .fillMaxHeight()
+                            .background(Brush.horizontalGradient(listOf(Red, Color(0xFFFF8290))), RoundedCornerShape(50.dp))
+                    )
+                }
+                Text(
+                    "${if (scanComplete) 100 else (scanStep * 100 / stages.size)}%",
+                    color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(top = 5.dp)
+                )
+                Spacer(Modifier.height(6.dp))
+                stages.forEachIndexed { index, stage ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            when {
+                                index < scanStep -> "✓"
+                                scanning && index == scanStep -> "◌"
+                                else -> "○"
+                            },
+                            color = when {
+                                index < scanStep -> Green
+                                scanning && index == scanStep -> Color.White
+                                else -> Muted
+                            },
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(stage, color = if (index < scanStep) Color.White else Muted,
+                            fontSize = 12.sp)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    Modifier.fillMaxWidth()
+                        .border(1.2.dp, Red, RoundedCornerShape(12.dp))
+                        .background(Color(0xFF240710), RoundedCornerShape(12.dp))
+                        .padding(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("⚠", color = Red, fontSize = 25.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("STAY ALERT", color = Red, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                            Text("This checks Android settings, not malware.", color = Color(0xFFFFB5C0), fontSize = 11.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                if (scanning) {
+                    ActionButton("■  CANCEL SCAN") {
+                        scanning = false
+                        scanComplete = false
+                        wasCancelled = true
+                    }
+                } else if (!scanComplete) {
+                    ActionButton("↻  RUN SECURITY CHECK AGAIN") { scanning = true }
                 }
             }
         }
-        item {
-            Text("CHECK RESULTS", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
-                modifier = Modifier.padding(top = 3.dp))
-        }
-        items(findings) { finding ->
-            val tint = when {
-                finding.informational -> Cyan
-                finding.passed -> Green
-                else -> Amber
-            }
-            Column(Modifier.fillMaxWidth()
-                .border(1.2.dp, tint.copy(alpha = .8f), RoundedCornerShape(13.dp))
-                .background(Brush.verticalGradient(listOf(tint.copy(alpha = .12f), Panel, Bg)), RoundedCornerShape(13.dp))
-                .padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(finding.title, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.weight(1f))
-                    Text(finding.status, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Black)
+
+        if (scanComplete) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .border(1.4.dp, statusTint, RoundedCornerShape(14.dp))
+                        .background(statusTint.copy(alpha=.10f), RoundedCornerShape(14.dp))
+                        .padding(13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (warningCount == 0) "✓" else "!", color = statusTint, fontSize = 26.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(statusTitle, color = statusTint, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                        Text("${findings.size} local checks reviewed • No fake security score",
+                            color = Color.White, fontSize = 11.sp)
+                    }
                 }
-                Spacer(Modifier.height(5.dp))
-                Text(finding.detail, color = Color.White, fontSize = 12.sp, lineHeight = 17.sp)
-                Spacer(Modifier.height(4.dp))
-                Text("RECOMMENDATION", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(finding.recommendation, color = Color(0xFFD6E5E8), fontSize = 11.sp, lineHeight = 16.sp)
             }
-        }
-        item { ActionButton("OPEN ANDROID SECURITY SETTINGS") {
-            context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
-        } }
-        item { ActionButton("OPEN DATE & TIME SETTINGS") {
-            context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS))
-        } }
-        item { ActionButton("CHECK SYSTEM UPDATE") {
-            try {
-                context.startActivity(Intent(Settings.ACTION_SYSTEM_UPDATE_SETTINGS))
-            } catch (_: Exception) {
-                context.startActivity(Intent(Settings.ACTION_SETTINGS))
+            item {
+                Text("CHECK RESULTS", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             }
-        } }
-        item {
-            SectionCard(
-                "IMPORTANT LIMITATION",
-                "This module checks Android settings that the app is allowed to read. It cannot inspect all installed app code, detect every threat, or replace Google Play Protect. Encryption status and patch availability are reported by Android and your device manufacturer.",
-                Amber
-            )
+            items(findings) { finding ->
+                val tint = when {
+                    finding.informational -> Cyan
+                    finding.passed -> Green
+                    else -> Amber
+                }
+                Column(
+                    Modifier.fillMaxWidth()
+                        .border(1.2.dp, tint.copy(alpha=.85f), RoundedCornerShape(13.dp))
+                        .background(Brush.verticalGradient(listOf(tint.copy(alpha=.12f), Panel, Bg)), RoundedCornerShape(13.dp))
+                        .padding(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(finding.title, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.weight(1f))
+                        Text(finding.status, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(finding.detail, color = Color.White, fontSize = 12.sp, lineHeight = 17.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text("RECOMMENDATION", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(finding.recommendation, color = Color(0xFFD6E5E8), fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+            item {
+                ActionButton("OPEN ANDROID SECURITY SETTINGS") {
+                    context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                }
+            }
+            item {
+                ActionButton("OPEN DATE & TIME SETTINGS") {
+                    context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS))
+                }
+            }
+            item {
+                ActionButton("CHECK SYSTEM UPDATE") {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                }
+            }
+            item {
+                SectionCard(
+                    "IMPORTANT LIMITATION",
+                    "This module checks Android settings that the app is allowed to read. It does not scan for malware, inspect all installed app code, or replace Google Play Protect. Encryption status and patch availability depend on Android and your device manufacturer.",
+                    Amber
+                )
+            }
+            item { ActionButton("RUN CHECK AGAIN") { scanning = true } }
+        } else if (wasCancelled) {
+            item { SectionCard("SCAN CANCELLED", "No full report was generated. You can run the local security check again.", Amber) }
         }
     }
 }
