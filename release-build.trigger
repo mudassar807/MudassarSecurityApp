@@ -18,3 +18,7 @@ Source commit: ad08c4c445c1f2b6a0139dc0a008a20f17bb1113
 
 Security Check refinement: report encryption as unverified informational status and open the Android system update screen directly where available.
 Source commit: 2fa02fe2f54827ff173455127e25c1f790c15240
+
+
+Security Check UI: animated red neon shield, real local Android settings checklist, progress, cancel and results; fixed unsupported system-update intent.
+Source commit: 8cef1d11c323ee8847a90ea61532f2b8e35824bc
