@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -712,7 +713,7 @@ private fun SecurityCheckPage() {
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(94.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.dp.toPx()
                         val cx = size.width / 2f
@@ -775,11 +776,12 @@ private fun SecurityCheckPage() {
                             close()
                         }
                         drawPath(shield, Color(0xFF4A0612).copy(alpha=.96f))
-                        drawPath(shield, Red.copy(alpha = lightningPulse * .13f), style = Stroke(sw*7.0f))
-                        drawPath(shield, Red.copy(alpha=.45f), style = Stroke(sw*3.8f))
-                        drawPath(shield, Color(0xFFFF6477), style = Stroke(sw*1.7f))
+                        drawPath(shield, Color(0xFFFF123B).copy(alpha = lightningPulse * .30f), style = Stroke(sw*10.0f, cap = StrokeCap.Round))
+                        drawPath(shield, Color(0xFFFF234B).copy(alpha = lightningPulse * .78f), style = Stroke(sw*5.4f, cap = StrokeCap.Round))
+                        drawPath(shield, Color(0xFFFF647F), style = Stroke(sw*2.8f, cap = StrokeCap.Round))
+                        drawPath(shield, Color(0xFFFFC0CA).copy(alpha = .88f), style = Stroke(sw*.9f, cap = StrokeCap.Round))
                     }
-                    Text("!", color = Color(0xFFFF8B98), fontSize = 43.sp, fontWeight = FontWeight.Black)
+                    Text("!", color = Color(0xFFFFA0AD), fontSize = 49.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
                     if (scanning) "SCANNING DEVICE SETTINGS..." else if (scanComplete) "SECURITY CHECK COMPLETE" else "SCAN CANCELLED",
@@ -794,9 +796,9 @@ private fun SecurityCheckPage() {
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth().height(8.dp)
-                        .border(1.dp, Red.copy(alpha=.8f), RoundedCornerShape(50.dp))
-                        .background(Color(0xFF210711), RoundedCornerShape(50.dp))
+                    Modifier.fillMaxWidth().height(14.dp)
+                        .border(1.6.dp, Color(0xFFFF7185).copy(alpha=.95f), RoundedCornerShape(50.dp))
+                        .background(Color(0xFF350713), RoundedCornerShape(50.dp))
                 ) {
                     Box(
                         Modifier.fillMaxWidth(if (scanComplete) 1f else scanStep / stages.size.toFloat())
@@ -872,16 +874,17 @@ private fun SecurityCheckPage() {
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier.fillMaxWidth()
-                        .border(1.2.dp, Red, RoundedCornerShape(12.dp))
-                        .background(Color(0xFF240710), RoundedCornerShape(12.dp))
-                         .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .border(2.dp, Color(0xFFFF3658).copy(alpha = lightningPulse), CutCornerShape(13.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF3A0714), Color(0xFF19050D))), CutCornerShape(13.dp))
+                        .padding(horizontal = 10.dp, vertical = 9.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("⚠", color = Red, fontSize = 19.sp)
+                        Text("⚠", color = Color(0xFFFF5268), fontSize = 25.sp, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("STAY ALERT", color = Red, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                            Text("Local checks review Android settings and visible app permissions. For malware, use Google Play Protect.", color = Color(0xFFFFB5C0), fontSize = 9.sp, lineHeight = 12.sp)
+                            Text("STAY ALERT", color = Color(0xFFFF657B), fontSize = 13.sp, fontWeight = FontWeight.Black)
+                            Text("Keep your device safe!", color = Color(0xFFFFC0CA), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("For malware checks, use Google Play Protect.", color = Color(0xFFFFAEBB), fontSize = 9.sp, lineHeight = 12.sp)
                         }
                     }
                 }
