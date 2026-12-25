@@ -25,3 +25,6 @@ Source commit: 8cef1d11c323ee8847a90ea61532f2b8e35824bc
 
 Security Check now reviews visible launcher apps for declared dangerous permissions and links to Android Security settings for Google Play Protect. No claim of an in-app antivirus scan.
 Source commit: e608e44b9a432ba5e4d8920f3d695925618ada08
+
+Security Check visual update: animated red neon shield, electric circuit/lightning effects, and moving red progress shimmer.
+Source commit: 2e0e2daea10d633825db417dd03cdde6b3be48d8
