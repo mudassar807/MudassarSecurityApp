@@ -95,3 +95,7 @@ Build trigger 2026-12-25.
 
 Security Check full cyber HUD reference implementation: circuit background, animated striped progress rail with hex percentage, angular Stay Alert and Cancel Scan, futuristic frameless bottom navigation. Source commit: 6494b0f215b31e275c979d3e83ff284692ae2d7b
 Build trigger 2026-12-25.
+
+
+Full-screen cyber HUD redesign for Security Check: edge-to-edge circuit traces, large animated red shield, thick striped scanning rail with percentage display, larger checklist, angular Stay Alert warning and red Cancel Scan. Source commit: 7a4af50ea407cbee65f8b7d68b215233a55e2aec
+Build trigger 2026-12-25.
