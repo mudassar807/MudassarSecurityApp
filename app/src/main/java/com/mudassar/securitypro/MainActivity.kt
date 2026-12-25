@@ -155,15 +155,15 @@ private fun MudassarApp() {
 
 @Composable
 private fun HomeHeader() {
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("MUDASSAR", color = Green, fontSize = 25.sp, fontWeight = FontWeight.Black)
-            Text("SECURITY PRO", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text("MUDASSAR", color = Green, fontSize = 20.sp, fontWeight = FontWeight.Black, lineHeight = 22.sp)
+            Text("SECURITY PRO", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 23.sp)
+            Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         }
-        Box(Modifier.size(54.dp).border(1.5.dp, Green, RoundedCornerShape(17.dp))
-            .background(Color(0xFF05251F), RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
-            Text("⚙", color = Green, fontSize = 30.sp)
+        Box(Modifier.size(42.dp).border(1.3.dp, Green, RoundedCornerShape(13.dp))
+            .background(Color(0xFF05251F), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+            Text("⚙", color = Green, fontSize = 24.sp)
         }
     }
 }
@@ -176,13 +176,13 @@ private fun SecurityHero() {
         animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
         label = "shieldRotation"
     )
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)
-        .border(1.5.dp, Green.copy(alpha = .95f), RoundedCornerShape(20.dp))
-        .background(Brush.verticalGradient(listOf(Color(0xFF063B2C), Color(0xFF061C20), Color(0xFF041016))), RoundedCornerShape(20.dp))
-        .padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(94.dp), contentAlignment = Alignment.Center) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        .border(1.4.dp, Green.copy(alpha = .95f), RoundedCornerShape(17.dp))
+        .background(Brush.horizontalGradient(listOf(Color(0xFF063B2C), Color(0xFF061C20), Color(0xFF041016))), RoundedCornerShape(17.dp))
+        .padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val sw = 2.2.dp.toPx()
+                val sw = 1.8.dp.toPx()
                 drawCircle(Green.copy(alpha = .22f), style = Stroke(sw))
                 drawCircle(Cyan.copy(alpha = .25f), radius = size.minDimension * .39f, style = Stroke(sw))
                 rotate(spin) {
@@ -190,41 +190,44 @@ private fun SecurityHero() {
                     drawArc(Cyan, 105f, 70f, false, style = Stroke(sw * 2, cap = StrokeCap.Round))
                 }
             }
-            Text("🛡", fontSize = 48.sp)
+            Text("🛡", fontSize = 34.sp)
         }
-        Text("DEVICE STATUS: ${if (secure) "SCREEN LOCK ON" else "LOCK NOT SET"}",
-            color = if (secure) Green else Amber, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Local device checks • No fake security score", color = Muted, fontSize = 9.sp)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            StatusPill("ANDROID", Build.VERSION.RELEASE, Cyan, Modifier.weight(1f))
-            StatusPill("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" }, Green, Modifier.weight(1f))
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(if (secure) "DEVICE STATUS: SECURE" else "DEVICE STATUS: CHECK LOCK",
+                color = if (secure) Green else Amber, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text("Local device checks • No fake score", color = Muted, fontSize = 8.sp, maxLines = 1)
+            Spacer(Modifier.height(5.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                StatusPill("ANDROID", Build.VERSION.RELEASE, Cyan, Modifier.weight(1f))
+                StatusPill("PATCH", Build.VERSION.SECURITY_PATCH.take(7).ifBlank { "N/A" }, Green, Modifier.weight(1f))
+            }
         }
     }
 }
 @Composable
 private fun StatusPill(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
-    Column(modifier.border(1.dp, tint.copy(alpha = .45f), RoundedCornerShape(10.dp))
-        .background(Color(0xFF06131B), RoundedCornerShape(10.dp)).padding(vertical = 8.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = Muted, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-        Text(value, color = tint, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    Row(modifier.border(1.dp, tint.copy(alpha = .40f), RoundedCornerShape(8.dp))
+        .background(Color(0xFF06131B), RoundedCornerShape(8.dp)).padding(vertical = 5.dp, horizontal = 5.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Muted, fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        Text(value, color = tint, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
-
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 112.dp).border(1.7.dp, module.color, RoundedCornerShape(17.dp))
+    Column(modifier.heightIn(min = 78.dp).border(1.5.dp, module.color, RoundedCornerShape(15.dp))
         .background(Brush.verticalGradient(listOf(module.color.copy(alpha = .20f), Color(0xFF071820), Color(0xFF030B11))),
-            RoundedCornerShape(17.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 9.dp),
+            RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(43.dp).border(1.dp, module.color.copy(alpha = .7f), RoundedCornerShape(14.dp))
-            .background(module.color.copy(alpha = .12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            Text(module.symbol, color = module.color, fontSize = 27.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.size(32.dp).border(1.dp, module.color.copy(alpha = .7f), RoundedCornerShape(10.dp))
+            .background(module.color.copy(alpha = .12f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            Text(module.symbol, color = module.color, fontSize = 20.sp, fontWeight = FontWeight.Black)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(module.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-            maxLines = 2, lineHeight = 14.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(module.title, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+            maxLines = 2, lineHeight = 11.sp)
     }
 }
 @Composable
@@ -568,17 +571,16 @@ private fun readDeviceMetrics(context: Context): DeviceMetrics {
 private fun QuickDeviceMetrics() {
     val context = LocalContext.current
     val metrics = remember { readDeviceMetrics(context) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusPill("BATTERY", "${metrics.batteryPercent}%${if (metrics.charging) " +" else ""}", Green, Modifier.weight(1f))
-            StatusPill("STORAGE USED", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
-            StatusPill("RAM USED", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
+    Column(Modifier.fillMaxWidth().padding(bottom = 3.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            StatusPill("BATTERY", "${metrics.batteryPercent}%", Green, Modifier.weight(1f))
+            StatusPill("STORAGE", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
+            StatusPill("RAM", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
         }
-        Text("NETWORK: ${metrics.network}", color = Muted, fontSize = 9.sp,
-            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, start = 3.dp))
+        Text("NETWORK: ${metrics.network}", color = Muted, fontSize = 8.sp,
+            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp, start = 3.dp))
     }
 }
-
 @Composable
 private fun DashboardPage() {
     val context = LocalContext.current
