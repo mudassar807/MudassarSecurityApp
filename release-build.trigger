@@ -50,3 +50,7 @@ Build trigger 2026-12-25.
 
 Security Check compact UI polish: reduce red scan panel height, compact checklist, alert and action controls; strengthen animated neon border and shield. Source commit: 82e86fd229d1af66f6dc005f366274dff8214fd5
 Build trigger 2026-12-25.
+
+Compile fix: remove duplicate contentPadding argument from Security Check rerun button.
+Source commit: 996496b16e63e180f5d6230c540e32f0b40c30f7
+Build trigger 2026-12-25.
