@@ -63,11 +63,11 @@ private fun MudassarApp() {
     var page by remember { mutableStateOf("HOME") }
     var tab by remember { mutableStateOf("HOME") }
     val context = LocalContext.current
+    // The home screen intentionally mirrors the requested eight core modules.
+    // File and installed-app reviews remain available from the dedicated SCAN tab.
     val modules = listOf(
         Module("Security Check", "Device protection review", Red, "⚡"),
         Module("Link Checker", "Inspect links & messages", Cyan, "↗"),
-        Module("File Scanner", "Inspect selected files", Color(0xFF31D8FF), "⌕"),
-        Module("App Scanner", "Review launchable apps", Amber, "▤"),
         Module("Security Dashboard", "Device security status", Green, "盾"),
         Module("Device Info", "Hardware & Android", Color(0xFFB66BFF), "▣"),
         Module("Privacy & OTP", "Protect private data", Amber, "◉"),
