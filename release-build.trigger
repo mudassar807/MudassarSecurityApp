@@ -1,2 +1,2 @@
-Build request: full cyber mockup visual pass for all module screens.
-Source commit: b37ed59b250200dab9a4da38352b75c0c2372152
+Build request: retry after fixing unresolved CyberEmblem composable.
+Source commit: 563c3cb40b60a54128f6548c6f189a00dfec732a
