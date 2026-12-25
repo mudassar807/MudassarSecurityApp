@@ -2,7 +2,7 @@ name: Build Mudassar Security Pro Native Android
 on:
   workflow_dispatch:
   push:
-    branches: [native-android]
+    branches: [native-android, final-native-development]
     paths:
       - 'app/**'
       - '*.gradle.kts'
