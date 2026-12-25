@@ -139,7 +139,7 @@ private fun HomeHeader() {
 private fun SecurityHero() {
     val context = LocalContext.current
     val secure = remember {
-        val km = context.getSystemService(ComponentActivity.KEYGUARD_SERVICE) as KeyguardManager
+        val km = context.getSystemService(KeyguardManager::class.java)
         km.isDeviceSecure
     }
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(168.dp)
@@ -188,7 +188,7 @@ private fun ActionButton(label: String, onClick: () -> Unit) {
 @Composable
 private fun SecurityCheckPage() {
     val context = LocalContext.current
-    val km = context.getSystemService(ComponentActivity.KEYGUARD_SERVICE) as KeyguardManager
+    val km = context.getSystemService(KeyguardManager::class.java)
     val locked = km.isDeviceSecure
     val patch = Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported by device" }
     LazyColumn {
@@ -248,7 +248,7 @@ private fun LinkCheckerPage() {
 @Composable
 private fun DashboardPage() {
     val context = LocalContext.current
-    val km = context.getSystemService(ComponentActivity.KEYGUARD_SERVICE) as KeyguardManager
+    val km = context.getSystemService(KeyguardManager::class.java)
     SectionCard("Screen lock", if (km.isDeviceSecure) "Enabled" else "Not configured", if (km.isDeviceSecure) Green else Amber)
     SectionCard("Android", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}")
     SectionCard("Security patch", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" })
