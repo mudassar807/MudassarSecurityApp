@@ -70,3 +70,7 @@ Build trigger 2026-12-25.
 
 Security Check correction: reshape the red shield to the requested glowing emblem and animate a sweeping highlight across the red scan bar, including completed state.
 Source commit: fe468a10e942797b82e0b27e5b61dcb7e7954e61
+
+Cyber scan bar upgrade: thicker 24dp red neon progress track, clipped animated scan beam and cyber scan rails; show PASSED / ATTENTION / INFO totals with completed 100% results.
+Source commit: 19f6648d6210bcae622a9b8b236473cb7a5cbb35
+Build trigger 2026-12-25.
