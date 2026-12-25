@@ -621,23 +621,39 @@ private fun SecurityCheckPage() {
         "Reviewing USB debugging setting",
         "Checking automatic date and time",
         "Reviewing Android security patch",
-        "Preparing local security report"
+        "Reviewing visible installed apps and sensitive permissions",
+        "Preparing the local security report"
     )
     var scanning by remember { mutableStateOf(true) }
     var scanStep by remember { mutableIntStateOf(0) }
     var scanComplete by remember { mutableStateOf(false) }
     var wasCancelled by remember { mutableStateOf(false) }
+    var appReview by remember { mutableStateOf<List<AppPermissionFinding>?>(null) }
+    var appReviewError by remember { mutableStateOf("") }
     LaunchedEffect(scanning) {
         if (scanning) {
             scanStep = 0
             scanComplete = false
             wasCancelled = false
-            for (step in 1..stages.size) {
-                delay(520)
-                scanStep = step
+            appReview = null
+            appReviewError = ""
+            try {
+                for (step in 1..stages.size) {
+                    if (step == 5) {
+                        appReview = withContext(Dispatchers.IO) { inspectLaunchableApps(context) }
+                    }
+                    delay(420)
+                    scanStep = step
+                }
+                scanComplete = true
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                appReviewError = error.message ?: "Android did not allow the installed-app review."
+                scanComplete = true
+            } finally {
+                scanning = false
             }
-            scanComplete = true
-            scanning = false
         }
     }
 
@@ -797,6 +813,37 @@ private fun SecurityCheckPage() {
             item {
                 Text("CHECK RESULTS", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             }
+            item {
+                val reviewedCount = appReview?.size ?: 0
+                SectionCard(
+                    "INSTALLED APP PERMISSION REVIEW",
+                    when {
+                        appReviewError.isNotBlank() -> "App review could not complete: $appReviewError"
+                        appReview == null -> "Android did not return an app review result."
+                        reviewedCount == 0 -> "No visible launcher apps with declared dangerous permissions were returned. Android may hide some installed apps."
+                        else -> "$reviewedCount visible apps request one or more Android dangerous permissions. Review the app names and permissions below; a sensitive permission does not prove an app is malicious."
+                    },
+                    if (appReviewError.isNotBlank()) Amber else Cyan
+                )
+            }
+            if (appReview != null) {
+                if (appReview!!.isNotEmpty()) {
+                    items(appReview!!.take(20)) { app ->
+                        SectionCard(
+                            app.appName,
+                            app.packageName + "\nSensitive permissions: " + app.permissions.joinToString(", "),
+                            Amber
+                        )
+                    }
+                }
+            }
+            item {
+                SectionCard(
+                    "MALWARE PROTECTION",
+                    "This app cannot inspect other apps' private code or verify malware signatures. For an actual Android malware scan, open Android Security settings and run Google Play Protect. Its result is separate from this local review.",
+                    Red
+                )
+            }
             items(findings) { finding ->
                 val tint = when {
                     finding.informational -> Cyan
@@ -832,6 +879,12 @@ private fun SecurityCheckPage() {
                 }
             }
             item {
+                ActionButton("OPEN SECURITY SETTINGS / PLAY PROTECT") {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                        .onFailure { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                }
+            }
+            item {
                 ActionButton("CHECK SYSTEM UPDATE") {
                     runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                 }
@@ -839,7 +892,7 @@ private fun SecurityCheckPage() {
             item {
                 SectionCard(
                     "IMPORTANT LIMITATION",
-                    "This module checks Android settings that the app is allowed to read. It does not scan for malware, inspect all installed app code, or replace Google Play Protect. Encryption status and patch availability depend on Android and your device manufacturer.",
+                    "This module checks readable Android settings and reviews dangerous permissions declared by visible launcher apps. Android package-visibility rules may hide apps. Permission requests are not proof of malware. This app does not inspect other apps' private code or replace Google Play Protect; run Play Protect from Android Security settings for malware protection.",
                     Amber
                 )
             }
