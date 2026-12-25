@@ -22,3 +22,6 @@ Source commit: 2fa02fe2f54827ff173455127e25c1f790c15240
 
 Security Check UI: animated red neon shield, real local Android settings checklist, progress, cancel and results; fixed unsupported system-update intent.
 Source commit: 8cef1d11c323ee8847a90ea61532f2b8e35824bc
+
+Security Check now reviews visible launcher apps for declared dangerous permissions and links to Android Security settings for Google Play Protect. No claim of an in-app antivirus scan.
+Source commit: e608e44b9a432ba5e4d8920f3d695925618ada08
