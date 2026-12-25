@@ -702,393 +702,276 @@ private fun SecurityCheckPage() {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().drawBehind {
-            // Full-screen cyber HUD rails, corner traces and a rotating-style radar motif.
-            val redLine = Color(0xFFFF1744).copy(alpha = .42f)
-            val cyanLine = Color(0xFF13CBEF).copy(alpha = .42f)
-            val greenLine = Color(0xFF16F58A).copy(alpha = .36f)
-            val sw = 1.4.dp.toPx()
+            // Full-screen cyber HUD: circuit traces, side rails and a subtle radar ring.
+            val redRail = Color(0xFFFF173F).copy(alpha = .62f)
+            val cyanRail = Color(0xFF13DFFF).copy(alpha = .48f)
+            val greenRail = Color(0xFF13F58A).copy(alpha = .42f)
+            val sw = 1.6.dp.toPx()
             val left = androidx.compose.ui.graphics.Path().apply {
-                moveTo(0f, size.height*.10f); lineTo(size.width*.07f, size.height*.10f)
-                lineTo(size.width*.12f, size.height*.13f); lineTo(size.width*.12f, size.height*.22f)
-                lineTo(size.width*.045f, size.height*.25f); lineTo(0f, size.height*.29f)
+                moveTo(0f, size.height*.02f); lineTo(size.width*.10f, size.height*.02f)
+                lineTo(size.width*.16f, size.height*.06f); lineTo(size.width*.16f, size.height*.13f)
+                lineTo(size.width*.08f, size.height*.17f); lineTo(0f, size.height*.21f)
             }
             val right = androidx.compose.ui.graphics.Path().apply {
-                moveTo(size.width, size.height*.10f); lineTo(size.width*.93f, size.height*.10f)
-                lineTo(size.width*.88f, size.height*.13f); lineTo(size.width*.88f, size.height*.22f)
-                lineTo(size.width*.955f, size.height*.25f); lineTo(size.width, size.height*.29f)
+                moveTo(size.width, size.height*.02f); lineTo(size.width*.90f, size.height*.02f)
+                lineTo(size.width*.84f, size.height*.06f); lineTo(size.width*.84f, size.height*.13f)
+                lineTo(size.width*.92f, size.height*.17f); lineTo(size.width, size.height*.21f)
             }
-            drawPath(left, redLine, style=Stroke(sw*1.8f))
-            drawPath(right, cyanLine, style=Stroke(sw*1.8f))
-            drawLine(greenLine, androidx.compose.ui.geometry.Offset(0f,size.height*.47f),
-                androidx.compose.ui.geometry.Offset(size.width*.055f,size.height*.47f),sw*2,cap=StrokeCap.Round)
-            drawLine(greenLine, androidx.compose.ui.geometry.Offset(size.width*.945f,size.height*.47f),
-                androidx.compose.ui.geometry.Offset(size.width,size.height*.47f),sw*2,cap=StrokeCap.Round)
+            drawPath(left, redRail, style = Stroke(sw*1.5f))
+            drawPath(right, cyanRail, style = Stroke(sw*1.5f))
+            for (i in 0..5) {
+                val y = size.height*(.28f + i*.105f)
+                drawLine(if (i%2==0) greenRail else cyanRail,
+                    androidx.compose.ui.geometry.Offset(0f,y),
+                    androidx.compose.ui.geometry.Offset(size.width*.035f,y), sw)
+                drawLine(if (i%2==0) cyanRail else redRail,
+                    androidx.compose.ui.geometry.Offset(size.width*.965f,y),
+                    androidx.compose.ui.geometry.Offset(size.width,y), sw)
+            }
             val radar = androidx.compose.ui.geometry.Offset(size.width*.82f,size.height*.62f)
-            for (ring in 1..4) drawCircle(redLine.copy(alpha=.12f), size.minDimension*(.045f*ring),
+            for (ring in 1..5) drawCircle(redRail.copy(alpha=.12f), size.minDimension*(.035f*ring),
                 radar, style=Stroke(sw))
-            for (tick in 0..23) {
-                val angle = tick * (Math.PI*2/24)
-                val radius = size.minDimension*.20f
-                val x1 = radar.x + kotlin.math.cos(angle).toFloat()*radius
-                val y1 = radar.y + kotlin.math.sin(angle).toFloat()*radius
-                val x2 = radar.x + kotlin.math.cos(angle).toFloat()*(radius+if(tick%3==0) 7.dp.toPx() else 3.dp.toPx())
-                val y2 = radar.y + kotlin.math.sin(angle).toFloat()*(radius+if(tick%3==0) 7.dp.toPx() else 3.dp.toPx())
-                drawLine(if(tick%3==0) redLine else cyanLine,
-                    androidx.compose.ui.geometry.Offset(x1,y1), androidx.compose.ui.geometry.Offset(x2,y2),
-                    if(tick%3==0) 2.dp.toPx() else 1.dp.toPx())
-            }
-            // Subtle hex-tech floor pattern.
-            for (row in 0..9) for (col in 0..5) {
-                val x = size.width*(col/5f) + (if(row%2==0) 0f else size.width*.045f)
-                val y = size.height*(.78f + row*.025f)
-                drawCircle(cyanLine.copy(alpha=.10f), 1.2.dp.toPx(), androidx.compose.ui.geometry.Offset(x,y))
+            for (tick in 0..31) {
+                val a = tick * (Math.PI*2/32)
+                val r = size.minDimension*.19f
+                val p1 = androidx.compose.ui.geometry.Offset(radar.x+kotlin.math.cos(a).toFloat()*r,
+                    radar.y+kotlin.math.sin(a).toFloat()*r)
+                val p2 = androidx.compose.ui.geometry.Offset(radar.x+kotlin.math.cos(a).toFloat()*(r+5.dp.toPx()),
+                    radar.y+kotlin.math.sin(a).toFloat()*(r+5.dp.toPx()))
+                drawLine(if(tick%4==0) redRail else cyanRail,p1,p2,if(tick%4==0) 2.dp.toPx() else 1.dp.toPx())
             }
         },
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(listOf(Color(0xFF260B15), Color(0xFF090E17), Color.Black)),
-                        RoundedCornerShape(18.dp)
-                    )
-                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                    .background(Brush.verticalGradient(listOf(Color(0xFF10030A).copy(alpha=.92f),
+                        Color(0xFF02070B).copy(alpha=.96f), Color.Black.copy(alpha=.94f))))
+                    .padding(horizontal = 7.dp, vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
+                Text("╲━━━━━━━━━━  ◈  ━━━━━━━━━━╱",
+                    color = Cyan.copy(alpha=.75f), fontSize=10.sp, fontWeight=FontWeight.Bold)
+                Text("SECURITY CHECK", color = Green, fontSize=24.sp,
+                    fontWeight=FontWeight.Black, letterSpacing=1.1.sp)
+                Text("╲━━━━━━━ CYBER DEFENSE SYSTEM ━━━━━━━╱",
+                    color = Green.copy(alpha=.78f), fontSize=8.sp, fontWeight=FontWeight.Bold)
+                Box(Modifier.fillMaxWidth().height(148.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.dp.toPx()
-                        val cx = size.width / 2f
-                        val cy = size.height / 2f
-                        val glow = Red.copy(alpha = lightningPulse * .38f)
-                        // Neon circuit rails and branching electric-bolt traces behind the shield.
-                        val leftRail = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(size.width*.03f, cy-size.height*.22f)
-                            lineTo(size.width*.19f, cy-size.height*.22f)
-                            lineTo(size.width*.27f, cy-size.height*.08f)
-                            lineTo(size.width*.34f, cy-size.height*.08f)
-                            lineTo(size.width*.39f, cy-size.height*.18f)
+                        val cx = size.width*.5f
+                        val cy = size.height*.5f
+                        val glow = Color(0xFFFF173F).copy(alpha=lightningPulse*.22f)
+                        val leftCircuit = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(0f,cy); lineTo(size.width*.22f,cy)
+                            lineTo(size.width*.31f,cy-size.height*.18f)
+                            lineTo(size.width*.39f,cy-size.height*.18f)
                         }
-                        val rightRail = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(size.width*.97f, cy-size.height*.22f)
-                            lineTo(size.width*.81f, cy-size.height*.22f)
-                            lineTo(size.width*.73f, cy-size.height*.08f)
-                            lineTo(size.width*.66f, cy-size.height*.08f)
-                            lineTo(size.width*.61f, cy-size.height*.18f)
+                        val rightCircuit = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width,cy); lineTo(size.width*.78f,cy)
+                            lineTo(size.width*.69f,cy-size.height*.18f)
+                            lineTo(size.width*.61f,cy-size.height*.18f)
                         }
-                        drawPath(leftRail, glow, style = Stroke(sw*1.8f, cap = StrokeCap.Round))
-                        drawPath(rightRail, glow, style = Stroke(sw*1.8f, cap = StrokeCap.Round))
-                        val boltLeft = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(size.width*.08f, cy+size.height*.24f)
-                            lineTo(size.width*.18f, cy+size.height*.12f)
-                            lineTo(size.width*.14f, cy+size.height*.02f)
-                            lineTo(size.width*.29f, cy+size.height*.10f)
-                            lineTo(size.width*.24f, cy+size.height*.23f)
+                        drawPath(leftCircuit,glow,style=Stroke(sw*5f,cap=StrokeCap.Round))
+                        drawPath(rightCircuit,glow,style=Stroke(sw*5f,cap=StrokeCap.Round))
+                        drawPath(leftCircuit,Color(0xFFFF284B).copy(alpha=lightningPulse),
+                            style=Stroke(sw,cap=StrokeCap.Round))
+                        drawPath(rightCircuit,Color(0xFF12DFFF).copy(alpha=.72f),
+                            style=Stroke(sw,cap=StrokeCap.Round))
+                        val boltL = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width*.04f,cy+size.height*.30f)
+                            lineTo(size.width*.18f,cy+size.height*.12f)
+                            lineTo(size.width*.14f,cy-size.height*.02f)
+                            lineTo(size.width*.31f,cy+size.height*.12f)
                         }
-                        val boltRight = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(size.width*.92f, cy+size.height*.24f)
-                            lineTo(size.width*.82f, cy+size.height*.12f)
-                            lineTo(size.width*.86f, cy+size.height*.02f)
-                            lineTo(size.width*.71f, cy+size.height*.10f)
-                            lineTo(size.width*.76f, cy+size.height*.23f)
+                        val boltR = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width*.96f,cy+size.height*.30f)
+                            lineTo(size.width*.82f,cy+size.height*.12f)
+                            lineTo(size.width*.86f,cy-size.height*.02f)
+                            lineTo(size.width*.69f,cy+size.height*.12f)
                         }
-                        // Layered electric arcs create a brighter pulsing neon lightning effect.
-                        drawPath(boltLeft, Red.copy(alpha = lightningPulse * .16f), style = Stroke(sw*5.5f, cap = StrokeCap.Round))
-                        drawPath(boltRight, Red.copy(alpha = lightningPulse * .16f), style = Stroke(sw*5.5f, cap = StrokeCap.Round))
-                        drawPath(boltLeft, Color(0xFFFF243F).copy(alpha = lightningPulse), style = Stroke(sw*1.8f, cap = StrokeCap.Round))
-                        drawPath(boltRight, Color(0xFFFF243F).copy(alpha = lightningPulse), style = Stroke(sw*1.8f, cap = StrokeCap.Round))
-                        drawCircle(Red.copy(alpha = .18f), size.minDimension*.45f,
-                            androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(sw))
-                        rotate(rotation, androidx.compose.ui.geometry.Offset(cx, cy)) {
-                            drawArc(Red, -78f, 92f, false,
-                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.45f,cy-size.minDimension*.45f),
-                                androidx.compose.ui.geometry.Size(size.minDimension*.90f,size.minDimension*.90f),
-                                style = Stroke(sw*1.8f, cap = StrokeCap.Round))
-                            drawArc(Color(0xFFFF9AA5), 102f, 48f, false,
-                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.39f,cy-size.minDimension*.39f),
-                                androidx.compose.ui.geometry.Size(size.minDimension*.78f,size.minDimension*.78f),
-                                style = Stroke(sw, cap = StrokeCap.Round))
+                        drawPath(boltL,Color(0xFFFF173F).copy(alpha=lightningPulse),
+                            style=Stroke(sw*2.2f,cap=StrokeCap.Round))
+                        drawPath(boltR,Color(0xFFFF173F).copy(alpha=lightningPulse),
+                            style=Stroke(sw*2.2f,cap=StrokeCap.Round))
+                        rotate(rotation,androidx.compose.ui.geometry.Offset(cx,cy)) {
+                            drawArc(Color(0xFFFF173F),-72f,95f,false,
+                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.43f,cy-size.minDimension*.43f),
+                                androidx.compose.ui.geometry.Size(size.minDimension*.86f,size.minDimension*.86f),
+                                style=Stroke(sw*2f,cap=StrokeCap.Round))
+                            drawArc(Color(0xFFFFA0B0),110f,45f,false,
+                                androidx.compose.ui.geometry.Offset(cx-size.minDimension*.37f,cy-size.minDimension*.37f),
+                                androidx.compose.ui.geometry.Size(size.minDimension*.74f,size.minDimension*.74f),
+                                style=Stroke(sw,cap=StrokeCap.Round))
                         }
-                        // Bold red cyber shield: broad shoulders, curved sides and a rounded lower point.
                         val shield = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(cx, cy-size.height*.46f)
-                            cubicTo(cx+size.width*.10f, cy-size.height*.39f,
-                                cx+size.width*.22f, cy-size.height*.32f,
-                                cx+size.width*.22f, cy-size.height*.27f)
-                            lineTo(cx+size.width*.19f, cy+size.height*.08f)
-                            cubicTo(cx+size.width*.17f, cy+size.height*.29f,
-                                cx+size.width*.07f, cy+size.height*.43f,
-                                cx, cy+size.height*.46f)
-                            cubicTo(cx-size.width*.07f, cy+size.height*.43f,
-                                cx-size.width*.17f, cy+size.height*.29f,
-                                cx-size.width*.19f, cy+size.height*.08f)
-                            lineTo(cx-size.width*.22f, cy-size.height*.27f)
-                            cubicTo(cx-size.width*.22f, cy-size.height*.32f,
-                                cx-size.width*.10f, cy-size.height*.39f,
-                                cx, cy-size.height*.46f)
+                            moveTo(cx,cy-size.height*.47f)
+                            cubicTo(cx+size.width*.15f,cy-size.height*.39f,cx+size.width*.27f,cy-size.height*.28f,cx+size.width*.25f,cy-size.height*.15f)
+                            lineTo(cx+size.width*.21f,cy+size.height*.16f)
+                            cubicTo(cx+size.width*.18f,cy+size.height*.37f,cx+size.width*.07f,cy+size.height*.46f,cx,cy+size.height*.48f)
+                            cubicTo(cx-size.width*.07f,cy+size.height*.46f,cx-size.width*.18f,cy+size.height*.37f,cx-size.width*.21f,cy+size.height*.16f)
+                            lineTo(cx-size.width*.25f,cy-size.height*.15f)
+                            cubicTo(cx-size.width*.27f,cy-size.height*.28f,cx-size.width*.15f,cy-size.height*.39f,cx,cy-size.height*.47f)
                             close()
                         }
-                        drawPath(shield, Brush.verticalGradient(
-                            listOf(Color(0xFF87051D), Color(0xFF3B0612), Color(0xFF17040A)),
-                            startY = cy-size.height*.46f, endY = cy+size.height*.46f
-                        ))
-                        drawPath(shield, Color(0xFFFF123B).copy(alpha = lightningPulse * .48f),
-                            style = Stroke(sw*12f, cap = StrokeCap.Round))
-                        drawPath(shield, Color(0xFFFF234B).copy(alpha = lightningPulse * .92f),
-                            style = Stroke(sw*5.8f, cap = StrokeCap.Round))
-                        drawPath(shield, Color(0xFFFF647F), style = Stroke(sw*3.1f, cap = StrokeCap.Round))
-                        drawPath(shield, Color(0xFFFFD0D8).copy(alpha = .96f),
-                            style = Stroke(sw*1.1f, cap = StrokeCap.Round))
-                        // Inner illuminated rim gives the emblem a layered neon edge.
-                        val innerShield = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(cx, cy-size.height*.39f)
-                            lineTo(cx+size.width*.17f, cy-size.height*.24f)
-                            lineTo(cx+size.width*.145f, cy+size.height*.07f)
-                            cubicTo(cx+size.width*.13f, cy+size.height*.25f,
-                                cx+size.width*.055f, cy+size.height*.35f, cx, cy+size.height*.38f)
-                            cubicTo(cx-size.width*.055f, cy+size.height*.35f,
-                                cx-size.width*.13f, cy+size.height*.25f, cx-size.width*.145f, cy+size.height*.07f)
-                            lineTo(cx-size.width*.17f, cy-size.height*.24f)
-                            close()
-                        }
-                        drawPath(innerShield, Color(0xFFFF7A91).copy(alpha = .72f),
-                            style = Stroke(sw*1.1f, cap = StrokeCap.Round))
+                        drawPath(shield,Brush.verticalGradient(listOf(Color(0xFF790019),Color(0xFF26030D),Color.Black)))
+                        drawPath(shield,Color(0xFFFF143D).copy(alpha=lightningPulse*.30f),
+                            style=Stroke(sw*12f,cap=StrokeCap.Round))
+                        drawPath(shield,Color(0xFFFF234C),style=Stroke(sw*5f,cap=StrokeCap.Round))
+                        drawPath(shield,Color(0xFFFF9EAD),style=Stroke(sw*2f,cap=StrokeCap.Round))
+                        drawPath(shield,Color(0xFFFFE0E5),style=Stroke(sw*.8f))
                     }
-                    Text("!", color = Color(0xFFFFA0AD), fontSize = 49.sp, fontWeight = FontWeight.Black)
+                    Text("!", color=Color(0xFFFFB0BD), fontSize=56.sp,fontWeight=FontWeight.Black)
                 }
-                Text(
-                    if (scanning) "SCANNING DEVICE SETTINGS..." else if (scanComplete) "SECURITY CHECK COMPLETE" else "SCAN CANCELLED",
-                    color = Red, fontSize = 15.sp, fontWeight = FontWeight.Black
-                )
-                Text(
-                    if (scanning) "Reviewing security settings available to this app"
-                    else if (scanComplete) "Your local device check is ready"
+                Text(if(scanning) "SCANNING DEVICE SETTINGS..." else if(scanComplete) "SECURITY CHECK COMPLETE" else "SCAN CANCELLED",
+                    color=Color(0xFFFF344F),fontSize=19.sp,fontWeight=FontWeight.Black,
+                    letterSpacing=.5.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                Text(if(scanning) "Reviewing security settings available to this app"
+                    else if(scanComplete) "Your local device check is ready"
                     else "The local check was stopped before completion",
-                    color = Color.White, fontSize = 10.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.weight(1f).height(40.dp)
-                            .background(Color(0xFF21030A), CutCornerShape(9.dp))
-                            .border(2.5.dp, Color(0xFFFF3658), CutCornerShape(9.dp))
-                            .padding(4.dp).clip(CutCornerShape(5.dp))
-                    ) {
-                        BoxWithConstraints(Modifier.fillMaxSize().clip(CutCornerShape(5.dp))) {
-                            val progressWidth = if (scanComplete) 1f else
-                                (scanStep / stages.size.toFloat()).coerceIn(0f, 1f)
-                            Box(
-                                Modifier.fillMaxWidth(progressWidth).fillMaxHeight()
-                                    .background(
-                                        Brush.horizontalGradient(listOf(
-                                            Color(0xFF8A001D), Color(0xFFE90035),
-                                            Color(0xFFFF1744), Color(0xFFFF5274)
-                                        )), CutCornerShape(4.dp)
-                                    )
-                            )
-                            Canvas(Modifier.fillMaxSize()) {
-                                // Diagonal hazard stripes across the scan rail.
-                                val stripe = Color(0xFFFFB5C2).copy(alpha = .32f)
-                                var x = -size.height
-                                while (x < size.width) {
-                                    drawLine(stripe, androidx.compose.ui.geometry.Offset(x, size.height),
-                                        androidx.compose.ui.geometry.Offset(x + size.height, 0f), 2.dp.toPx())
-                                    x += 15.dp.toPx()
-                                }
-                                for (tick in 1..19) {
-                                    val tx = size.width * tick / 20f
-                                    drawLine(Color.White.copy(alpha = .25f),
-                                        androidx.compose.ui.geometry.Offset(tx, size.height*.18f),
-                                        androidx.compose.ui.geometry.Offset(tx, size.height*.82f), 1.dp.toPx())
-                                }
+                    color=Color.White,fontSize=12.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(9.dp))
+                Row(Modifier.fillMaxWidth().height(66.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(48.dp)
+                        .background(Color(0xFF21000A),CutCornerShape(9.dp))
+                        .border(2.5.dp,Color(0xFFFF385C),CutCornerShape(9.dp))
+                        .padding(4.dp).clip(CutCornerShape(6.dp))) {
+                        val progress = if(scanComplete) 1f else (scanStep/stages.size.toFloat()).coerceIn(0f,1f)
+                        Box(Modifier.fillMaxWidth(progress).fillMaxHeight()
+                            .background(Brush.horizontalGradient(listOf(Color(0xFF8A001D),
+                                Color(0xFFFF123F),Color(0xFFFF4A66))),CutCornerShape(5.dp)))
+                        Canvas(Modifier.fillMaxSize()) {
+                            var x = -size.height
+                            while(x<size.width) {
+                                drawLine(Color(0xFFFFD2DA).copy(alpha=.46f),
+                                    androidx.compose.ui.geometry.Offset(x,size.height),
+                                    androidx.compose.ui.geometry.Offset(x+size.height,0f),2.3.dp.toPx())
+                                x += 17.dp.toPx()
                             }
-                            if (scanning || scanComplete) {
-                                Box(
-                                    Modifier.align(Alignment.CenterStart)
-                                        .offset(x = (maxWidth * progressShimmer) - 28.dp)
-                                        .width(28.dp).fillMaxHeight()
-                                        .background(
-                                            Brush.horizontalGradient(listOf(
-                                                Color.Transparent, Color.White.copy(alpha = .95f),
-                                                Color(0xFFFFD6DE).copy(alpha = .70f), Color.Transparent
-                                            )), RoundedCornerShape(50.dp)
-                                        )
-                                )
+                            for(t in 1..23) {
+                                val tx=size.width*t/24f
+                                drawLine(Color.White.copy(alpha=.30f),
+                                    androidx.compose.ui.geometry.Offset(tx,size.height*.12f),
+                                    androidx.compose.ui.geometry.Offset(tx,size.height*.88f),1.dp.toPx())
                             }
+                        }
+                        if(scanning || scanComplete) {
+                            Box(Modifier.align(Alignment.CenterStart)
+                                .offset(x=(progressShimmer*220).dp)
+                                .width(24.dp).fillMaxHeight()
+                                .background(Brush.horizontalGradient(listOf(Color.Transparent,
+                                    Color.White.copy(alpha=.95f),Color(0xFFFFD7DE),Color.Transparent))))
                         }
                     }
                     Spacer(Modifier.width(7.dp))
-                    Box(
-                        Modifier.width(82.dp).height(48.dp)
-                            .background(Brush.verticalGradient(listOf(Color(0xFFFF263F), Color(0xFF650014))),
-                                CutCornerShape(13.dp))
-                            .border(2.dp, Color(0xFFFF7185), CutCornerShape(13.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "${if (scanComplete) 100 else (scanStep * 100 / stages.size)}%",
-                            color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black
-                        )
+                    Box(Modifier.width(78.dp).height(57.dp)
+                        .background(Brush.verticalGradient(listOf(Color(0xFFFF294B),Color(0xFF710018))),CutCornerShape(12.dp))
+                        .border(2.dp,Color(0xFFFFA0AF),CutCornerShape(12.dp)),
+                        contentAlignment=Alignment.Center) {
+                        Text("${if(scanComplete) 100 else scanStep*100/stages.size}%",
+                            color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Black)
                     }
                 }
-                Text(
-                    "${if (scanComplete) 100 else (scanStep * 100 / stages.size)}%",
-                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-                Spacer(Modifier.height(3.dp))
+                Text("${if(scanComplete) 100 else scanStep*100/stages.size}%",
+                    color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Black)
+                Spacer(Modifier.height(5.dp))
                 stages.forEachIndexed { index, stage ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 1.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(21.dp)
-                                .background(
-                                    if (index < scanStep) Green.copy(alpha = .20f)
-                                    else if (scanning && index == scanStep) Color.White.copy(alpha = .08f)
-                                    else Color.Transparent,
-                                    RoundedCornerShape(50)
-                                )
-                                .border(
-                                    1.7.dp,
-                                    when {
-                                        index < scanStep -> Green
-                                        scanning && index == scanStep -> Color.White
-                                        else -> Muted.copy(alpha = .55f)
-                                    },
-                                    RoundedCornerShape(50)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (index < scanStep) {
-                                Canvas(Modifier.fillMaxSize().padding(4.dp)) {
-                                    val check = androidx.compose.ui.graphics.Path().apply {
-                                        moveTo(size.width * .12f, size.height * .52f)
-                                        lineTo(size.width * .40f, size.height * .80f)
-                                        lineTo(size.width * .90f, size.height * .18f)
+                    Row(Modifier.fillMaxWidth().padding(vertical=3.dp),
+                        verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.size(25.dp).border(2.dp,
+                            when { index<scanStep -> Green; scanning && index==scanStep -> Color.White; else -> Muted.copy(alpha=.65f) },
+                            RoundedCornerShape(50)).background(
+                            if(index<scanStep) Green.copy(alpha=.16f) else Color.Transparent,RoundedCornerShape(50)),
+                            contentAlignment=Alignment.Center) {
+                            if(index<scanStep) {
+                                Canvas(Modifier.fillMaxSize().padding(5.dp)) {
+                                    val p=androidx.compose.ui.graphics.Path().apply {
+                                        moveTo(size.width*.10f,size.height*.52f)
+                                        lineTo(size.width*.40f,size.height*.82f)
+                                        lineTo(size.width*.92f,size.height*.15f)
                                     }
-                                    drawPath(check, Green, style = Stroke(2.8.dp.toPx(), cap = StrokeCap.Round))
+                                    drawPath(p,Green,style=Stroke(3.dp.toPx(),cap=StrokeCap.Round))
                                 }
-                            } else if (scanning && index == scanStep) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(13.dp),
-                                    color = Color.White,
-                                    strokeWidth = 1.8.dp
-                                )
+                            } else if(scanning && index==scanStep) {
+                                CircularProgressIndicator(Modifier.size(15.dp),color=Color.White,strokeWidth=2.dp)
                             } else {
-                                Box(Modifier.size(4.dp).background(Muted, RoundedCornerShape(50)))
+                                Box(Modifier.size(5.dp).background(Muted,RoundedCornerShape(50)))
                             }
                         }
-                        Spacer(Modifier.width(10.dp))
-                        Text(stage, color = if (index < scanStep) Color.White else Muted,
-                            fontSize = 10.5.sp, lineHeight = 13.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stage,color=if(index<scanStep) Color.White else Muted,
+                            fontSize=12.sp,lineHeight=15.sp,fontWeight=FontWeight.Medium)
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = 76.dp)
-                        .background(Brush.verticalGradient(listOf(Color(0xFF260008), Color(0xFF080308))),
-                            CutCornerShape(13.dp))
-                        .border(2.dp, Color(0xFFFF263F).copy(alpha = lightningPulse), CutCornerShape(13.dp))
-                        .padding(horizontal = 10.dp, vertical = 9.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxWidth().heightIn(min=88.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF26000A),Color(0xFF090208))),CutCornerShape(8.dp))
+                    .border(2.dp,Color(0xFFFF2348),CutCornerShape(8.dp))
+                    .padding(horizontal=12.dp,vertical=10.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.size(56.dp),contentAlignment=Alignment.Center) {
                             Canvas(Modifier.fillMaxSize()) {
-                                val path = androidx.compose.ui.graphics.Path().apply {
-                                    moveTo(size.width*.5f, size.height*.08f)
-                                    lineTo(size.width*.94f, size.height*.88f)
-                                    lineTo(size.width*.06f, size.height*.88f)
-                                    close()
+                                val p=androidx.compose.ui.graphics.Path().apply {
+                                    moveTo(size.width*.5f,size.height*.06f)
+                                    lineTo(size.width*.96f,size.height*.92f)
+                                    lineTo(size.width*.04f,size.height*.92f);close()
                                 }
-                                drawPath(path, Color(0xFFFF1744).copy(alpha=.18f))
-                                drawPath(path, Color(0xFFFF3C59), style=Stroke(2.8.dp.toPx()))
-                                drawLine(Color(0xFFFFB2BF),
-                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.30f),
-                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.59f),3.dp.toPx(),cap=StrokeCap.Round)
-                                drawCircle(Color(0xFFFFB2BF),2.dp.toPx(),
-                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.73f))
+                                drawPath(p,Color(0xFFFF163E).copy(alpha=.16f))
+                                drawPath(p,Color(0xFFFF385A),style=Stroke(3.dp.toPx()))
+                                drawLine(Color(0xFFFFB7C3),
+                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.28f),
+                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.61f),4.dp.toPx(),cap=StrokeCap.Round)
+                                drawCircle(Color(0xFFFFB7C3),2.5.dp.toPx(),
+                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.76f))
                             }
                         }
-                        Spacer(Modifier.width(9.dp))
-                        Box(Modifier.width(2.dp).height(53.dp).background(Color(0xFFFF263F)))
                         Spacer(Modifier.width(10.dp))
+                        Box(Modifier.width(2.dp).height(64.dp).background(Color(0xFFFF2348)))
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("STAY ALERT", color = Color(0xFFFF344F), fontSize = 15.sp, fontWeight = FontWeight.Black)
-                            Text("Keep your device safe!", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text("For malware checks, use Google Play Protect.", color = Color(0xFFD9DDE4), fontSize = 9.sp, lineHeight = 12.sp)
+                            Text("STAY ALERT",color=Color(0xFFFF344F),fontSize=18.sp,fontWeight=FontWeight.Black)
+                            Text("Keep your device safe!",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                            Text("For malware checks, use Google Play Protect.",
+                                color=Color(0xFFFFB8C4),fontSize=10.sp,lineHeight=13.sp)
                         }
-                        Spacer(Modifier.width(5.dp))
-                        Box(Modifier.size(38.dp).border(2.dp, Green, CutCornerShape(10.dp))
-                            .background(Color(0xFF042A20), CutCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                            Text("⬡", color = Green, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                        Box(Modifier.size(44.dp).border(2.dp,Green,CutCornerShape(8.dp))
+                            .background(Color(0xFF032A20),CutCornerShape(8.dp)),contentAlignment=Alignment.Center) {
+                            Text("⬡",color=Green,fontSize=30.sp,fontWeight=FontWeight.Black)
                         }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                if (scanning) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Button(
-                            onClick = {
-                                scanning = false
-                                scanComplete = false
-                                wasCancelled = true
-                            },
-                            modifier = Modifier.fillMaxWidth(.78f).height(52.dp)
-                                .border(2.dp, Color(0xFFFF7185), CutCornerShape(15.dp)),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFB5092C),
-                                contentColor = Color.White
-                            ),
-                            shape = CutCornerShape(15.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp)
-                        ) {
-                            Text("▣  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1)
+                Spacer(Modifier.height(9.dp))
+                if(scanning) {
+                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                        Button(onClick={scanning=false;scanComplete=false;wasCancelled=true},
+                            modifier=Modifier.fillMaxWidth(.76f).height(58.dp)
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF5B0015),Color(0xFFFF123F),Color(0xFF5B0015))),CutCornerShape(8.dp))
+                                .border(3.dp,Color(0xFFFF7188),CutCornerShape(8.dp)),
+                            colors=ButtonDefaults.buttonColors(containerColor=Color.Transparent,contentColor=Color.White),
+                            shape=CutCornerShape(8.dp),contentPadding=PaddingValues(8.dp),
+                            elevation=ButtonDefaults.buttonElevation(defaultElevation=7.dp)) {
+                            Text("■   CANCEL SCAN",fontSize=16.sp,fontWeight=FontWeight.Black,letterSpacing=.7.sp)
                         }
                     }
-                } else if (scanComplete) {
-                    Button(
-                        onClick = { openGooglePlayProtect(context) },
-                        modifier = Modifier.fillMaxWidth().height(44.dp)
-                            .border(1.5.dp, Green, RoundedCornerShape(24.dp)),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF063A2B),
-                            contentColor = Green
-                        ),
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                    ) {
-                        Text("OPEN GOOGLE PLAY PROTECT", fontWeight = FontWeight.Black, fontSize = 10.sp)
+                } else if(scanComplete) {
+                    Button(onClick={openGooglePlayProtect(context)},
+                        modifier=Modifier.fillMaxWidth().height(48.dp).border(2.dp,Green,CutCornerShape(8.dp)),
+                        colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF043A2B),contentColor=Green),
+                        shape=CutCornerShape(8.dp)) {
+                        Text("OPEN GOOGLE PLAY PROTECT",fontWeight=FontWeight.Black,fontSize=12.sp)
                     }
-                    Spacer(Modifier.height(9.dp))
-                    Button(
-                        onClick = { scanning = true },
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
-                            .border(1.5.dp, Cyan, RoundedCornerShape(24.dp)),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF062B3C),
-                            contentColor = Cyan
-                        ),
-                        shape = RoundedCornerShape(24.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
-                    ) {
-                        Text(
-                            "↻  RUN SECURITY CHECK AGAIN",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                    Spacer(Modifier.height(7.dp))
+                    Button(onClick={scanning=true},
+                        modifier=Modifier.fillMaxWidth().height(50.dp).border(2.dp,Cyan,CutCornerShape(8.dp)),
+                        colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF042B3B),contentColor=Cyan),
+                        shape=CutCornerShape(8.dp)) {
+                        Text("↻  RUN SECURITY CHECK AGAIN",fontWeight=FontWeight.Black,fontSize=12.sp)
                     }
                 }
             }
         }
-
         if (scanComplete) {
             item {
                 Row(
