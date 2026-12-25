@@ -332,8 +332,35 @@ private fun scanSelectedFile(context: android.content.Context, uri: Uri): FileSc
             }
         }
     } ?: throw IllegalArgumentException("Could not open the selected file.")
-    val sample = preview.toByteArray().toString(Charsets.UTF_8).lowercase(Locale.ROOT)
+    val previewBytes = preview.toByteArray()
+    val sample = previewBytes.toString(Charsets.UTF_8).lowercase(Locale.ROOT)
     val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+    val header = when {
+        previewBytes.size >= 4 && previewBytes[0] == 0x7f.toByte() && previewBytes[1] == 0x45.toByte() && previewBytes[2] == 0x4c.toByte() && previewBytes[3] == 0x46.toByte() -> "ELF executable"
+        previewBytes.size >= 2 && previewBytes[0] == 0x4d.toByte() && previewBytes[1] == 0x5a.toByte() -> "Windows executable (MZ)"
+        previewBytes.size >= 4 && previewBytes.copyOfRange(0, 4).contentEquals(byteArrayOf(0x64, 0x65, 0x78, 0x0a)) -> "Android DEX bytecode"
+        previewBytes.size >= 5 && previewBytes.copyOfRange(0, 5).toString(Charsets.US_ASCII) == "%PDF-" -> "PDF document"
+        previewBytes.size >= 8 && previewBytes.copyOfRange(0, 8).contentEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) -> "PNG image"
+        previewBytes.size >= 3 && previewBytes[0] == 0xff.toByte() && previewBytes[1] == 0xd8.toByte() && previewBytes[2] == 0xff.toByte() -> "JPEG image"
+        previewBytes.size >= 4 && previewBytes[0] == 0x50.toByte() && previewBytes[1] == 0x4b.toByte() -> "ZIP archive"
+        previewBytes.size >= 2 && previewBytes[0] == 0x1f.toByte() && previewBytes[1] == 0x8b.toByte() -> "GZIP archive"
+        else -> "Unknown or text-based format"
+    }
+    if (header.contains("executable") || header.contains("bytecode")) {
+        findings.add("File signature indicates $header. Do not install or run it unless you trust the source.")
+    }
+    val expected = when (ext) {
+        "pdf" -> "PDF document"
+        "png" -> "PNG image"
+        "jpg", "jpeg" -> "JPEG image"
+        "apk", "zip" -> "ZIP archive"
+        "dex" -> "Android DEX bytecode"
+        "exe", "dll" -> "Windows executable (MZ)"
+        else -> null
+    }
+    if (expected != null && header != expected) {
+        findings.add("File extension says .$ext but the detected header is $header. The extension may be misleading.")
+    }
     if (ext in listOf("apk", "exe", "bat", "cmd", "com", "scr", "js", "vbs", "ps1", "sh")) {
         findings.add("Executable or script file type: .$ext. Only open it if you trust its source.")
     }
