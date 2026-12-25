@@ -43,3 +43,7 @@ Build trigger 2026-12-25.
 Build fix: restore @Composable annotation to SecurityCheckPage and remove it from non-composable Play Protect launcher.
 Source commit: ffbb1b60493db3535a7757055bc708ade7e2ffa0
 Build trigger 2026-12-25.
+
+Security Check visual fix: draw true circular checkmarks with Canvas; compact single-line rerun button.
+Source commit: 96058ede758d88c890d95a24f47f6b65fc3cac6a
+Build trigger 2026-12-25.
