@@ -74,3 +74,8 @@ Source commit: fe468a10e942797b82e0b27e5b61dcb7e7954e61
 Cyber scan bar upgrade: thicker 24dp red neon progress track, clipped animated scan beam and cyber scan rails; show PASSED / ATTENTION / INFO totals with completed 100% results.
 Source commit: 19f6648d6210bcae622a9b8b236473cb7a5cbb35
 Build trigger 2026-12-25.
+
+
+Cyber HUD design refinement: larger layered shield, angular thick animated scan bar, clear circular ticks and compact angular cancel control.
+Source commit: 7982f815dda94ac8935ce45cce3f8b4d0f5cdf0a
+Build trigger 2026-12-25.
