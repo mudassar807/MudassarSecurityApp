@@ -67,6 +67,7 @@ private fun MudassarApp() {
         Module("Security Check", "Device protection review", Red, "⚡"),
         Module("Link Checker", "Inspect links & messages", Cyan, "↗"),
         Module("File Scanner", "Inspect selected files", Color(0xFF31D8FF), "⌕"),
+        Module("App Scanner", "Review launchable apps", Amber, "▤"),
         Module("Security Dashboard", "Device security status", Green, "盾"),
         Module("Device Info", "Hardware & Android", Color(0xFFB66BFF), "▣"),
         Module("Privacy & OTP", "Protect private data", Amber, "◉"),
@@ -111,6 +112,7 @@ private fun MudassarApp() {
                         "Security Check" -> SecurityCheckPage()
                         "Link Checker" -> LinkCheckerPage()
                         "File Scanner" -> FileScannerPage()
+                        "App Scanner" -> AppScannerPage()
                         "Security Dashboard" -> DashboardPage()
                         "Device Info" -> DeviceInfoPage()
                         "Privacy & OTP" -> PrivacyPage()
@@ -381,6 +383,69 @@ private fun FileScannerPage() {
         SectionCard("Local result", scan.status, if (scan.safe) Green else Amber)
         scan.findings.forEach { SectionCard("Warning", it, Amber) }
         SectionCard("Important limitation", "This is a real local file inspection with hashing and basic pattern checks, not a full antivirus engine. It does not compare against a global malware database or prove a file is safe. Use Google Play Protect for Android app malware checks.", Red)
+    }
+}
+
+private data class AppPermissionFinding(val appName: String, val packageName: String, val permissions: List<String>)
+
+private fun inspectLaunchableApps(context: android.content.Context): List<AppPermissionFinding> {
+    val pm = context.packageManager
+    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val activities = if (Build.VERSION.SDK_INT >= 33)
+        pm.queryIntentActivities(launcher, android.content.pm.PackageManager.ResolveInfoFlags.of(0))
+    else @Suppress("DEPRECATION") pm.queryIntentActivities(launcher, 0)
+    return activities.mapNotNull { resolve ->
+        val appInfo = resolve.activityInfo?.applicationInfo ?: return@mapNotNull null
+        if (appInfo.packageName == context.packageName) return@mapNotNull null
+        try {
+            val pkg = if (Build.VERSION.SDK_INT >= 33)
+                pm.getPackageInfo(appInfo.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(android.content.pm.PackageManager.GET_PERMISSIONS.toLong()))
+            else @Suppress("DEPRECATION") pm.getPackageInfo(appInfo.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+            val risky = pkg.requestedPermissions.orEmpty().filter { permission ->
+                try {
+                    val p = pm.getPermissionInfo(permission, 0)
+                    (p.protectionLevel and android.content.pm.PermissionInfo.PROTECTION_MASK_BASE) == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS
+                } catch (_: Exception) { false }
+            }.map { it.substringAfterLast('.') }.distinct().sorted()
+            if (risky.isEmpty()) null else AppPermissionFinding(
+                pm.getApplicationLabel(appInfo).toString(), appInfo.packageName, risky
+            )
+        } catch (_: Exception) { null }
+    }.distinctBy { it.packageName }.sortedBy { it.appName.lowercase(Locale.ROOT) }
+}
+
+@Composable
+private fun AppScannerPage() {
+    val context = LocalContext.current
+    var findings by remember { mutableStateOf<List<AppPermissionFinding>?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    ActionButton(if (scanning) "REVIEWING APPS…" else "REVIEW APP PERMISSIONS") {
+        if (!scanning) {
+            scanning = true
+            error = ""
+            findings = null
+            scope.launch {
+                try { findings = withContext(Dispatchers.IO) { inspectLaunchableApps(context) } }
+                catch (e: Exception) { error = e.message ?: "Could not review apps." }
+                finally { scanning = false }
+            }
+        }
+    }
+    if (scanning) SectionCard("Review in progress", "Reading permission declarations for apps visible to Android…", Cyan)
+    if (error.isNotBlank()) SectionCard("Review error", error, Red)
+    findings?.let { list ->
+        SectionCard("Apps reviewed", "Reviewed " + list.size + " launchable apps with declared dangerous permissions. This is a permission review, not a malware scan.", Cyan)
+        if (list.isEmpty()) SectionCard("No findings in visible apps", "No launchable apps with declared dangerous permissions were returned by Android. Some apps may not be visible because of Android package-visibility rules.", Green)
+        list.forEach { app ->
+            SectionCard(app.appName, app.packageName + "\nSensitive permission declarations: " + app.permissions.joinToString(", "), Amber)
+        }
+    }
+    SectionCard("Important limitation", "Android limits which installed apps this app can see. This review checks declared dangerous permissions for visible launchable apps; it does not inspect app code, prove malware presence, or replace Google Play Protect.", Red)
+    ActionButton("OPEN GOOGLE PLAY PROTECT") {
+        val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
+        if (intent != null) context.startActivity(intent) else context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
     }
 }
 
