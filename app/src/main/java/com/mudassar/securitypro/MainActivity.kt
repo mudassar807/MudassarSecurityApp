@@ -665,7 +665,7 @@ private fun SecurityCheckPage() {
                     if (step == 5) {
                         appReview = withContext(Dispatchers.IO) { inspectLaunchableApps(context) }
                     }
-                    delay(420)
+                    delay(650)
                     scanStep = step
                 }
                 scanComplete = true
@@ -714,7 +714,7 @@ private fun SecurityCheckPage() {
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.dp.toPx()
                         val cx = size.width / 2f
@@ -828,7 +828,7 @@ private fun SecurityCheckPage() {
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth().height(42.dp)
+                    Modifier.fillMaxWidth().height(48.dp)
                         .background(Color(0xFF24040C), CutCornerShape(9.dp))
                         .border(2.4.dp, Color(0xFFFF7185), CutCornerShape(9.dp))
                         .padding(4.dp)
@@ -874,6 +874,15 @@ private fun SecurityCheckPage() {
                                 androidx.compose.ui.geometry.Offset(size.width, size.height*.24f), 1.dp.toPx())
                             drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height*.76f),
                                 androidx.compose.ui.geometry.Offset(size.width, size.height*.76f), 1.dp.toPx())
+                            // Small vertical HUD ticks make the scan rail read like a cyber scanner.
+                            for (tick in 1..23) {
+                                val x = size.width * tick / 24f
+                                val tickHeight = if (tick % 3 == 0) size.height * .58f else size.height * .30f
+                                drawLine(line.copy(alpha = if (tick % 3 == 0) .62f else .32f),
+                                    androidx.compose.ui.geometry.Offset(x, (size.height - tickHeight) / 2f),
+                                    androidx.compose.ui.geometry.Offset(x, (size.height + tickHeight) / 2f),
+                                    if (tick % 3 == 0) 1.3.dp.toPx() else .7.dp.toPx())
+                            }
                         }
                     }
                 }
