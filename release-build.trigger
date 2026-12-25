@@ -1,2 +1,2 @@
-Build request: add ACCESS_NETWORK_STATE permission to prevent startup crash when reading active network transport.
-Source commit: 9369506fd0924d9008750ec7ed75fed1468de171
+Build request: apply neon cyber defense mockup UI redesign.
+Source commit: f702dbaf053fd1161e0ea81d3d0847606695294c
