@@ -1,216 +1,361 @@
 package com.mudassar.securitypro
 
-import android.opengl.GLES20
-import android.opengl.GLSurfaceView
-import android.opengl.Matrix
+import android.app.KeyguardManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.FloatBuffer
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.opengles.GL10
+import java.net.IDN
+import java.net.URI
+import java.util.Locale
 
-private val BG = Color(0xFF02090D)
-private val PANEL = Color(0xFF071820)
-private val GREEN = Color(0xFF16F58A)
-private val CYAN = Color(0xFF12D9F5)
-private val MUTED = Color(0xFF91ADB5)
+private val Bg = Color(0xFF02090D)
+private val Panel = Color(0xFF071820)
+private val Green = Color(0xFF16F58A)
+private val Cyan = Color(0xFF12D9F5)
+private val Muted = Color(0xFF91ADB5)
+private val Red = Color(0xFFFF5268)
+private val Amber = Color(0xFFFFB547)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(2, 9, 13)
         window.navigationBarColor = android.graphics.Color.BLACK
-        setContent { SecurityHome() }
+        setContent { MudassarApp() }
     }
 }
 
+private data class Module(val title: String, val subtitle: String, val color: Color, val symbol: String)
+
 @Composable
-private fun SecurityHome() {
+private fun MudassarApp() {
+    var page by remember { mutableStateOf("HOME") }
     var tab by remember { mutableStateOf("HOME") }
-    var page by remember { mutableStateOf("") }
+    val context = LocalContext.current
     val modules = listOf(
-        "Security Check" to "Threat inspection",
-        "Link Checker" to "URL & message analysis",
-        "Security Dashboard" to "System health",
-        "Device Info" to "Hardware & OS",
-        "Privacy & OTP" to "Protect private data",
-        "Screen Manager" to "Screen lock tools",
-        "App Permissions" to "Access overview",
-        "About Security Center" to "Cyber defense center"
+        Module("Security Check", "Device protection review", Red, "⚡"),
+        Module("Link Checker", "Inspect links & messages", Cyan, "↗"),
+        Module("Security Dashboard", "Device security status", Green, "盾"),
+        Module("Device Info", "Hardware & Android", Color(0xFFB66BFF), "▣"),
+        Module("Privacy & OTP", "Protect private data", Amber, "◉"),
+        Module("Screen Manager", "Screen & lock settings", Color(0xFFE45BDF), "▣"),
+        Module("App Permissions", "This app's permissions", Cyan, "⬡"),
+        Module("About Security Center", "App information", Color(0xFFFFD45C), "◆")
     )
-    Surface(Modifier.fillMaxSize(), color = BG) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            if (page.isNotEmpty()) {
-                Text("‹  BACK", color = CYAN, modifier = Modifier.clickable { page = "" }.padding(top = 22.dp, bottom = 24.dp))
-                Text(page.uppercase(), color = GREEN, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(18.dp))
-                Text(description(page), color = Color.White, fontSize = 16.sp)
-                Spacer(Modifier.height(14.dp))
-                Text("This is the native interface foundation. Device functions will use supported Android APIs and request permission when needed.", color = MUTED, fontSize = 14.sp)
-                Spacer(Modifier.weight(1f))
-            } else if (tab == "HOME") {
-                Text("MUDASSAR", color = GREEN, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-                Text("SECURITY PRO", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                Text("CYBER DEFENSE CENTER • NATIVE ANDROID", color = MUTED, fontSize = 10.sp)
-                Box(Modifier.fillMaxWidth().height(205.dp), contentAlignment = Alignment.Center) {
-                    OpenGLShield()
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Spacer(Modifier.height(130.dp))
-                        Text("SECURITY SCORE", color = MUTED, fontSize = 11.sp)
-                        Text("98%", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black)
-                        Text("● EXCELLENT PROTECTION", color = GREEN, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Text("LIVE SECURITY CENTER", color = CYAN, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2), modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(modules) { item ->
-                        val c = when (item.first) {
-                            "Security Check" -> Color(0xFFFF435D)
-                            "Link Checker" -> Color(0xFF279BFF)
-                            "Security Dashboard" -> GREEN
-                            "Device Info" -> Color(0xFFB64BFF)
-                            "Privacy & OTP" -> Color(0xFFFFA52E)
-                            "Screen Manager" -> Color(0xFFE34BD5)
-                            "App Permissions" -> CYAN
-                            else -> Color(0xFFFFD43B)
-                        }
-                        Column(
-                            Modifier.fillMaxWidth().height(126.dp).border(2.dp, c, RoundedCornerShape(16.dp))
-                                .background(PANEL, RoundedCornerShape(16.dp)).clickable { page = item.first }.padding(10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-                        ) {
-                            Text("◆", color = c, fontSize = 22.sp)
-                            Text(item.first, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Text(item.second, color = MUTED, fontSize = 10.sp)
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = Bg, surface = Panel, primary = Green, secondary = Cyan,
+        onBackground = Color.White, onSurface = Color.White
+    )) {
+        Surface(Modifier.fillMaxSize(), color = Bg) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 15.dp)) {
+                if (page == "HOME" && tab == "HOME") {
+                    HomeHeader()
+                    SecurityHero()
+                    Text("CYBER DEFENSE CENTER", color = Cyan, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 9.dp))
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 10.dp)) {
+                        items(modules.chunked(2)) { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { module ->
+                                    ModuleTile(module, Modifier.weight(1f)) { page = module.title }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
+                } else if (page != "HOME") {
+                    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("‹  BACK", color = Cyan, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { page = "HOME"; tab = "HOME" }.padding(8.dp))
+                        Spacer(Modifier.weight(1f))
+                        Text("MUDASSAR SECURITY PRO", color = Green, fontSize = 10.sp)
+                    }
+                    Text(page.uppercase(Locale.ROOT), color = Green, fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(12.dp))
+                    when (page) {
+                        "Security Check" -> SecurityCheckPage()
+                        "Link Checker" -> LinkCheckerPage()
+                        "Security Dashboard" -> DashboardPage()
+                        "Device Info" -> DeviceInfoPage()
+                        "Privacy & OTP" -> PrivacyPage()
+                        "Screen Manager" -> ScreenManagerPage()
+                        "App Permissions" -> PermissionsPage()
+                        else -> AboutPage()
+                    }
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    OtherTab(tab) { page = it }
+                    Spacer(Modifier.weight(1f))
                 }
-            } else {
-                Text(tab, color = GREEN, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 28.dp))
-                Text(when (tab) {
-                    "INBOX" -> "Open Link Checker to inspect a pasted message or URL."
-                    "EXPLORE" -> "Security guidance and local check history."
-                    "SCAN" -> "Run supported device checks. Use Google Play Protect for malware scanning."
-                    else -> "App permissions, screen settings and application information."
-                }, color = MUTED, modifier = Modifier.padding(top = 14.dp))
-                Spacer(Modifier.weight(1f))
-            }
-            Row(
-                Modifier.fillMaxWidth().background(PANEL, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(vertical = 15.dp),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                listOf("HOME", "INBOX", "EXPLORE", "SCAN", "MORE").forEach { name ->
-                    Text(name, color = if (tab == name && page.isEmpty()) GREEN else MUTED,
-                        fontSize = 11.sp, fontWeight = if (tab == name) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.clickable { page = ""; tab = name }.padding(4.dp))
+                BottomBar(tab) { selected ->
+                    tab = selected
+                    page = "HOME"
                 }
             }
         }
     }
 }
 
-private fun description(page: String) = when (page) {
-    "Security Check" -> "Review Android runtime and device information available to this application."
-    "Link Checker" -> "Inspect pasted URLs and messages for common suspicious patterns. Offline checks cannot guarantee that a link is safe."
-    "Security Dashboard" -> "View local check history and system information. No fabricated real-time threat detection."
-    "Device Info" -> "View device model, Android version and application runtime details."
-    "Privacy & OTP" -> "Learn how to protect OTPs, passwords and private information."
-    "Screen Manager" -> "Open supported Android screen and lock settings."
-    "App Permissions" -> "Review permissions granted to this application."
-    else -> "Mudassar Security Pro — Native Android edition."
+@Composable
+private fun HomeHeader() {
+    Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("MUDASSAR", color = Green, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                Text("SECURITY PRO", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                Text("CYBER DEFENSE CENTER  •  v5.1.0", color = Muted, fontSize = 9.sp)
+            }
+            Text("⚙", color = Green, fontSize = 27.sp)
+        }
+    }
 }
 
 @Composable
-private fun OpenGLShield() {
-    AndroidView(
-        factory = { context ->
-            GLSurfaceView(context).apply {
-                setEGLContextClientVersion(2)
-                setRenderer(ShieldRenderer())
-                renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-            }
-        },
-        modifier = Modifier.fillMaxWidth().height(205.dp)
-    )
+private fun SecurityHero() {
+    val context = LocalContext.current
+    val secure = remember {
+        val km = context.getSystemService(ComponentActivity.KEYGUARD_SERVICE) as KeyguardManager
+        km.isDeviceSecure
+    }
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(168.dp)
+        .border(1.dp, Green.copy(alpha = .65f), RoundedCornerShape(22.dp))
+        .background(Panel, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("⬡", color = Green, fontSize = 58.sp, fontWeight = FontWeight.Black)
+            Text("DEVICE SECURITY STATUS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(if (secure) "SCREEN LOCK ENABLED" else "SCREEN LOCK NOT SET",
+                color = if (secure) Green else Amber, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Based on Android device-lock setting • Not a malware scan",
+                color = Muted, fontSize = 9.sp)
+        }
+    }
 }
 
-private class ShieldRenderer : GLSurfaceView.Renderer {
-    private var program = 0
-    private var angle = 0f
-    private val projection = FloatArray(16)
-    private val view = FloatArray(16)
-    private val model = FloatArray(16)
-    private val mv = FloatArray(16)
-    private val mvp = FloatArray(16)
-    private lateinit var buffer: FloatBuffer
-    private val vertices = floatArrayOf(
-        0f,1.15f,0f, -0.82f,0.68f,0f, -0.68f,-0.48f,0f,
-        0f,-1.12f,0f, 0.68f,-0.48f,0f, 0.82f,0.68f,0f
-    )
-    private val vs = "uniform mat4 uMVP; attribute vec4 aPosition; void main(){ gl_Position=uMVP*aPosition; }"
-    private val fs = "precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor=uColor; }"
-
-    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-        GLES20.glClearColor(0.008f, 0.025f, 0.035f, 1f)
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
-        val v = shader(GLES20.GL_VERTEX_SHADER, vs)
-        val f = shader(GLES20.GL_FRAGMENT_SHADER, fs)
-        program = GLES20.glCreateProgram().also { GLES20.glAttachShader(it, v); GLES20.glAttachShader(it, f); GLES20.glLinkProgram(it) }
-        buffer = ByteBuffer.allocateDirect(vertices.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(vertices); position(0) }
+@Composable
+private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.height(116.dp).border(1.5.dp, module.color, RoundedCornerShape(15.dp))
+        .background(Panel, RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(module.symbol, color = module.color, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(5.dp))
+        Text(module.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(module.subtitle, color = Muted, fontSize = 9.sp)
     }
-    private fun shader(type: Int, source: String): Int =
-        GLES20.glCreateShader(type).also { GLES20.glShaderSource(it, source); GLES20.glCompileShader(it) }
+}
 
-    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-        GLES20.glViewport(0, 0, width, height)
-        val ratio = width.toFloat() / height.coerceAtLeast(1)
-        Matrix.frustumM(projection, 0, -ratio, ratio, -1f, 1f, 2f, 12f)
-        Matrix.setLookAtM(view, 0, 0f, 0f, 5f, 0f, 0f, 0f, 0f, 1f, 0f)
+@Composable
+private fun SectionCard(title: String, body: String, tint: Color = Cyan) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).border(1.dp, tint.copy(alpha = .6f),
+        RoundedCornerShape(14.dp)).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+        Text(title, color = tint, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(body, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
     }
-    override fun onDrawFrame(gl: GL10?) {
-        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        GLES20.glUseProgram(program)
-        Matrix.setIdentityM(model, 0)
-        Matrix.rotateM(model, 0, angle, 0f, 1f, 0f)
-        Matrix.rotateM(model, 0, -8f, 1f, 0f, 0f)
-        Matrix.multiplyMM(mv, 0, view, 0, model, 0)
-        Matrix.multiplyMM(mvp, 0, projection, 0, mv, 0)
-        val pos = GLES20.glGetAttribLocation(program, "aPosition")
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uMVP"), 1, false, mvp, 0)
-        GLES20.glEnableVertexAttribArray(pos)
-        GLES20.glVertexAttribPointer(pos, 3, GLES20.GL_FLOAT, false, 0, buffer)
-        GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "uColor"), 0.02f, 0.38f, 0.22f, 1f)
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_FAN, 0, 6)
-        GLES20.glLineWidth(7f)
-        GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "uColor"), 0.05f, 1f, 0.48f, 1f)
-        GLES20.glDrawArrays(GLES20.GL_LINE_LOOP, 0, 6)
-        GLES20.glDisableVertexAttribArray(pos)
-        angle = (angle + 0.45f) % 360f
+}
+
+@Composable
+private fun ActionButton(label: String, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF063B35), contentColor = Green),
+        shape = RoundedCornerShape(12.dp)) { Text(label, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun SecurityCheckPage() {
+    val context = LocalContext.current
+    val km = context.getSystemService(ComponentActivity.KEYGUARD_SERVICE) as KeyguardManager
+    val locked = km.isDeviceSecure
+    val patch = Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported by device" }
+    LazyColumn {
+        item { SectionCard("Device lock", if (locked) "A secure screen lock is configured." else "No secure screen lock is configured. Set a PIN, password or pattern.", if (locked) Green else Amber) }
+        item { SectionCard("Android version", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}") }
+        item { SectionCard("Security patch", patch, if (patch == "Not reported by device") Amber else Green) }
+        item { SectionCard("Malware protection", "This app does not scan other apps or files. Open Google Play Protect in the Play Store to run Google's malware checks.", Amber) }
+        item { ActionButton("OPEN ANDROID SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
+    }
+}
+
+private data class LinkFinding(val title: String, val detail: String, val risky: Boolean)
+
+private fun inspectLink(raw: String): List<LinkFinding> {
+    val input = raw.trim()
+    if (input.isEmpty()) return listOf(LinkFinding("Enter a link first", "Paste a URL or message to inspect.", false))
+    val matches = Regex("(?i)(https?://|www\\.)[^\\s<>]+").findAll(input).map { it.value.trimEnd('.', ',', ')', ']', '!', '?') }.toList()
+    val candidate = matches.firstOrNull() ?: input
+    val normalized = if (candidate.startsWith("www.", true)) "https://$candidate" else candidate
+    val uri = try { URI(normalized) } catch (_: Exception) { null }
+    val host = uri?.host?.lowercase(Locale.ROOT)
+    val findings = mutableListOf<LinkFinding>()
+    if (uri == null || host.isNullOrBlank()) {
+        findings.add(LinkFinding("Could not identify a valid web address", "Check the spelling and include a domain such as example.com.", true))
+        return findings
+    }
+    if (uri.scheme.equals("http", true)) findings.add(LinkFinding("Unencrypted HTTP", "The connection does not use HTTPS. Avoid entering passwords or payment details.", true))
+    if (host.matches(Regex("\\d{1,3}(\\.\\d{1,3}){3}"))) findings.add(LinkFinding("IP-address destination", "The link points directly to an IP address rather than a normal domain.", true))
+    if (host.startsWith("xn--") || host.split('.').any { it.startsWith("xn--") }) findings.add(LinkFinding("Internationalized domain", "This domain uses encoded characters. Check carefully for look-alike characters.", true))
+    if (host.count { it == '-' } >= 3 || host.length > 45) findings.add(LinkFinding("Unusual domain format", "The domain has patterns sometimes used in deceptive links.", true))
+    if (Regex("(?i)(login|verify|secure|account|wallet|bank|update|otp)").containsMatchIn(input))
+        findings.add(LinkFinding("Sensitive-action wording", "The URL or message mentions account verification or credentials. Never share OTPs or passwords.", true))
+    if (Regex("@|%40").containsMatchIn(uri.rawAuthority ?: "")) findings.add(LinkFinding("Misleading address format", "An @ symbol in the address section can hide the real destination.", true))
+    if (findings.isEmpty()) findings.add(LinkFinding("No obvious warning pattern found", "This limited offline check found no common red flags. It does NOT prove the link is safe.", false))
+    return findings
+}
+
+@Composable
+private fun LinkCheckerPage() {
+    var text by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<List<LinkFinding>>(emptyList()) }
+    Column {
+        Text("Paste a URL or suspicious message. Analysis stays on this device.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(),
+            minLines = 3, label = { Text("URL or message") }, colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Cyan, focusedLabelColor = Cyan, cursorColor = Green,
+                unfocusedBorderColor = Muted, focusedTextColor = Color.White, unfocusedTextColor = Color.White))
+        ActionButton("ANALYZE LINK") { result = inspectLink(text) }
+        if (result.isNotEmpty()) {
+            result.forEach { finding -> SectionCard(finding.title, finding.detail, if (finding.risky) Amber else Green) }
+        }
+        SectionCard("Important limitation", "This is a basic offline pattern check. It does not contact threat-intelligence services, inspect the destination website, or guarantee safety.", Red)
+    }
+}
+
+@Composable
+private fun DashboardPage() {
+    val context = LocalContext.current
+    val km = context.getSystemService(ComponentActivity.KEYGUARD_SERVICE) as KeyguardManager
+    SectionCard("Screen lock", if (km.isDeviceSecure) "Enabled" else "Not configured", if (km.isDeviceSecure) Green else Amber)
+    SectionCard("Android", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}")
+    SectionCard("Security patch", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" })
+    SectionCard("Network and threats", "No live network monitoring or real-time threat detection is running in this app.", Amber)
+    ActionButton("OPEN GOOGLE PLAY PROTECT") {
+        val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
+        if (intent != null) context.startActivity(intent)
+        else context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+    }
+}
+
+@Composable
+private fun DeviceInfoPage() {
+    SectionCard("Manufacturer", Build.MANUFACTURER)
+    SectionCard("Device", Build.MODEL)
+    SectionCard("Brand", Build.BRAND)
+    SectionCard("Android", "Version ${Build.VERSION.RELEASE} • SDK ${Build.VERSION.SDK_INT}")
+    SectionCard("Security patch", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" })
+    SectionCard("App version", "Mudassar Security Pro • 5.1.0")
+}
+
+@Composable
+private fun PrivacyPage() {
+    SectionCard("OTP protection", "Never share a one-time password with callers, messages, support agents or anyone claiming to verify your account.", Amber)
+    SectionCard("Passwords and PINs", "Use a unique password for each important account. Never send your PIN, password or recovery code in chat.")
+    SectionCard("Screen privacy", "Hide sensitive notification previews on the lock screen and review app access regularly.")
+    SectionCard("Clipboard safety", "Avoid copying OTPs and passwords into unknown apps. Clear sensitive copied text when finished.")
+    SectionCard("Scam warning", "Banks and legitimate support teams should not ask you to read out an OTP to them.")
+}
+
+@Composable
+private fun ScreenManagerPage() {
+    val context = LocalContext.current
+    SectionCard("Screen lock", "Android controls screen-lock security. This app can open the system settings but cannot silently set or bypass your lock.")
+    ActionButton("OPEN DISPLAY SETTINGS") { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
+    ActionButton("OPEN SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+    ActionButton("OPEN LOCK SCREEN SETTINGS") {
+        try { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+        catch (_: Exception) { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+    }
+}
+
+@Composable
+private fun PermissionsPage() {
+    val context = LocalContext.current
+    val pm = context.packageManager
+    val permissions = remember {
+        try {
+            val info = if (Build.VERSION.SDK_INT >= 33)
+                pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(android.content.pm.PackageManager.GET_PERMISSIONS.toLong()))
+            else @Suppress("DEPRECATION") pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+            info.requestedPermissions?.mapIndexed { index, name ->
+                val granted = (info.requestedPermissionsFlags?.getOrNull(index) ?: 0) and android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
+                name.substringAfterLast('.') to granted
+            } ?: emptyList()
+        } catch (_: Exception) { emptyList() }
+    }
+    if (permissions.isEmpty()) SectionCard("No permissions declared", "This version currently does not request sensitive Android permissions.")
+    else permissions.forEach { (name, granted) ->
+        SectionCard(name, if (granted) "Granted" else "Not granted", if (granted) Green else Muted)
+    }
+    ActionButton("OPEN APP SETTINGS") {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+    }
+}
+
+@Composable
+private fun AboutPage() {
+    SectionCard("Mudassar Security Pro", "Cyber Defense Center • Native Android edition • Version 5.1.0")
+    SectionCard("Purpose", "Practical device-security guidance, local URL pattern checks and shortcuts to Android security settings.")
+    SectionCard("Transparency", "This app does not claim to be antivirus software and does not perform hidden scans of other applications.")
+    SectionCard("Developer", "Mudassar Security Pro")
+}
+
+@Composable
+private fun OtherTab(tab: String, open: (String) -> Unit) {
+    Text(tab, color = Green, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 26.dp))
+    when (tab) {
+        "INBOX" -> {
+            SectionCard("Message safety", "Paste suspicious links or messages into Link Checker. Never share an OTP.")
+            ActionButton("OPEN LINK CHECKER") { open("Link Checker") }
+        }
+        "EXPLORE" -> {
+            SectionCard("Security guidance", "Learn about OTP protection, passwords and screen privacy.")
+            ActionButton("OPEN PRIVACY & OTP") { open("Privacy & OTP") }
+        }
+        "SCAN" -> {
+            SectionCard("Device checks", "Review Android lock and patch information. For malware scanning, use Google Play Protect.", Amber)
+            ActionButton("OPEN SECURITY CHECK") { open("Security Check") }
+        }
+        else -> {
+            SectionCard("App controls", "Review app permissions and open Android screen settings.")
+            ActionButton("APP PERMISSIONS") { open("App Permissions") }
+            ActionButton("SCREEN MANAGER") { open("Screen Manager") }
+            ActionButton("ABOUT") { open("About Security Center") }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+        .padding(vertical = 13.dp), horizontalArrangement = Arrangement.SpaceAround) {
+        listOf("HOME", "INBOX", "EXPLORE", "SCAN", "MORE").forEach { item ->
+            Text(item, color = if (selected == item) Green else Muted, fontSize = 10.sp,
+                fontWeight = if (selected == item) FontWeight.Bold else FontWeight.Normal,
+                modifier = Modifier.clickable { onSelect(item) }.padding(4.dp))
+        }
     }
 }
