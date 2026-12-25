@@ -30,3 +30,7 @@ Security Check visual update: animated red neon shield, electric circuit/lightni
 Source commit: 2e0e2daea10d633825db417dd03cdde6b3be48d8
 
 Google Play Protect launch integration: 7ac5ed14c088d5d98ca717bd0cd6a580e1119763
+
+
+Security Check UI refinement: compact red shield scan panel, visible red Cancel Scan while active, and explicit Play Protect plus rerun actions after local check completes.
+Source commit: 8028133828b228941cd2e9e7948774c28f44a57a
