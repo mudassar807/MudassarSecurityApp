@@ -1,6 +1,13 @@
 package com.mudassar.securitypro
 
 import android.app.KeyguardManager
+import android.app.ActivityManager
+import android.content.Context
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+import android.os.StatFs
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -95,6 +102,7 @@ private fun MudassarApp() {
                 if (page == "HOME" && tab == "HOME") {
                     HomeHeader()
                     SecurityHero()
+                    QuickDeviceMetrics()
                     Text("CYBER DEFENSE CENTER", color = Cyan, fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 9.dp))
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -528,14 +536,80 @@ private fun AppScannerPage() {
     }
 }
 
+private data class DeviceMetrics(
+    val batteryPercent: Int,
+    val charging: Boolean,
+    val storageUsedPercent: Int,
+    val storageFree: String,
+    val ramUsedPercent: Int,
+    val network: String
+)
+
+private fun readDeviceMetrics(context: Context): DeviceMetrics {
+    val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+    val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+    val batteryPercent = if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else 0
+    val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+    val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+
+    val stat = StatFs(android.os.Environment.getDataDirectory().path)
+    val totalBytes = stat.totalBytes.coerceAtLeast(1L)
+    val freeBytes = stat.availableBytes.coerceAtLeast(0L)
+    val usedPercent = (((totalBytes - freeBytes).toDouble() / totalBytes) * 100).toInt().coerceIn(0, 100)
+    val freeGb = String.format(Locale.ROOT, "%.1f GB", freeBytes / (1024.0 * 1024.0 * 1024.0))
+
+    val activity = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    val memory = ActivityManager.MemoryInfo()
+    activity.getMemoryInfo(memory)
+    val totalRam = memory.totalMem.coerceAtLeast(1L)
+    val ramUsed = (((totalRam - memory.availMem).toDouble() / totalRam) * 100).toInt().coerceIn(0, 100)
+
+    val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        val active = connectivity.activeNetwork
+        val caps = active?.let { connectivity.getNetworkCapabilities(it) }
+        when {
+            caps == null -> "Offline"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile data"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+            else -> "Connected"
+        }
+    } else "Status unavailable"
+
+    return DeviceMetrics(batteryPercent, charging, usedPercent, freeGb, ramUsed, network)
+}
+
+@Composable
+private fun QuickDeviceMetrics() {
+    val context = LocalContext.current
+    val metrics = remember { readDeviceMetrics(context) }
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusPill("BATTERY", "${metrics.batteryPercent}%${if (metrics.charging) " +" else ""}", Green, Modifier.weight(1f))
+            StatusPill("STORAGE USED", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
+            StatusPill("RAM USED", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
+        }
+        Text("NETWORK: ${metrics.network}", color = Muted, fontSize = 9.sp,
+            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, start = 3.dp))
+    }
+}
+
 @Composable
 private fun DashboardPage() {
     val context = LocalContext.current
     val km = context.getSystemService(KeyguardManager::class.java)
-    SectionCard("Screen lock", if (km.isDeviceSecure) "Enabled" else "Not configured", if (km.isDeviceSecure) Green else Amber)
+    val metrics = remember { readDeviceMetrics(context) }
+    SectionCard("Device status", if (km.isDeviceSecure) "Secure screen lock is enabled" else "No secure screen lock is configured",
+        if (km.isDeviceSecure) Green else Amber)
+    SectionCard("Battery", "${metrics.batteryPercent}%${if (metrics.charging) " • Charging" else ""}")
+    SectionCard("Storage", "${metrics.storageUsedPercent}% used • ${metrics.storageFree} available")
+    SectionCard("Memory (RAM)", "${metrics.ramUsedPercent}% currently used")
+    SectionCard("Network connection", metrics.network)
     SectionCard("Android", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}")
     SectionCard("Security patch", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" })
-    SectionCard("Network and threats", "No live network monitoring or real-time threat detection is running in this app.", Amber)
+    SectionCard("Threat monitoring", "This dashboard reports device metrics and local settings only. It does not monitor network traffic or detect threats in real time.", Amber)
     ActionButton("OPEN GOOGLE PLAY PROTECT") {
         val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
         if (intent != null) context.startActivity(intent)
