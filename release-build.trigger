@@ -67,3 +67,6 @@ Build trigger 2026-12-25.
 Final visual cleanup: remove outer red scan bezel and bottom navigation frame; keep four reference-style icon labels without boxes. Restore complete source and compact centered cancel control.
 Source commit: 071e55c7c6e8263bad119c24411ac1e7572e4e98
 Build trigger 2026-12-25.
+
+Security Check correction: reshape the red shield to the requested glowing emblem and animate a sweeping highlight across the red scan bar, including completed state.
+Source commit: fe468a10e942797b82e0b27e5b61dcb7e7954e61
