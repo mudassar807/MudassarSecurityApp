@@ -1,2 +1,2 @@
-Build request: apply neon cyber defense mockup UI redesign.
-Source commit: f702dbaf053fd1161e0ea81d3d0847606695294c
+Build request: compact mockup home dashboard.
+Source commit: 4bbff67663430e52a199cbced3eabee3e3a57f86
