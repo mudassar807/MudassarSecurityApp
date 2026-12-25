@@ -923,7 +923,6 @@ private fun SecurityCheckPage() {
                         onClick = { scanning = true },
                         modifier = Modifier.fillMaxWidth().height(35.dp)
                             .border(1.3.dp, Cyan, RoundedCornerShape(11.dp)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF062B3C),
                             contentColor = Cyan
