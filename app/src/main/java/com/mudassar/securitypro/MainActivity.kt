@@ -127,19 +127,20 @@ private fun MudassarApp() {
                     Text(page.uppercase(Locale.ROOT), color = Green, fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(12.dp))
-                    when (page) {
-                        "Security Check" -> SecurityCheckPage()
-                        "Link Checker" -> LinkCheckerPage()
-                        "File Scanner" -> FileScannerPage()
-                        "App Scanner" -> AppScannerPage()
-                        "Security Dashboard" -> DashboardPage()
-                        "Device Info" -> DeviceInfoPage()
-                        "Privacy & OTP" -> PrivacyPage()
-                        "Screen Manager" -> ScreenManagerPage()
-                        "App Permissions" -> PermissionsPage()
-                        else -> AboutPage()
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when (page) {
+                            "Security Check" -> SecurityCheckPage()
+                            "Link Checker" -> LinkCheckerPage()
+                            "File Scanner" -> FileScannerPage()
+                            "App Scanner" -> AppScannerPage()
+                            "Security Dashboard" -> DashboardPage()
+                            "Device Info" -> DeviceInfoPage()
+                            "Privacy & OTP" -> PrivacyPage()
+                            "Screen Manager" -> ScreenManagerPage()
+                            "App Permissions" -> PermissionsPage()
+                            else -> AboutPage()
+                        }
                     }
-                    Spacer(Modifier.weight(1f))
                 } else {
                     OtherTab(tab) { page = it }
                     Spacer(Modifier.weight(1f))
@@ -251,12 +252,12 @@ private fun ActionButton(label: String, onClick: () -> Unit) {
 @Composable
 private fun CyberEmblem(kind: String, tint: Color, modifier: Modifier = Modifier) {
     val glyph = when (kind) {
-        "link" -> "↗"
+        "link" -> "🔗"
         "eye" -> "◎"
         "apps" -> "▦"
         "phone" -> "▣"
         "crown" -> "♛"
-        else -> "⬡"
+        else -> "🛡"
     }
     Box(
         modifier = modifier
@@ -463,32 +464,68 @@ private fun LinkCheckerPage() {
     val clipboardManager = LocalClipboardManager.current
     var text by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<List<LinkFinding>>(emptyList()) }
-    Column(Modifier.fillMaxWidth()) {
-        CyberHero("LINK CHECKER", "Inspect suspicious links and messages", "↗", Cyan)
-        Text("PASTE A URL OR SUSPICIOUS MESSAGE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Text("Analysis stays on this device.", color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(9.dp))
-        OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(),
-            minLines = 3, label = { Text("URL or message") }, colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Cyan, focusedLabelColor = Cyan, cursorColor = Green,
-                unfocusedBorderColor = Muted, focusedTextColor = Color.White, unfocusedTextColor = Color.White))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { text = clipboardManager.getText()?.text.orEmpty() },
-                modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Text("PASTE") }
-            OutlinedButton(onClick = { text = ""; result = emptyList() },
-                modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Muted)) { Text("CLEAR") }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        item { CyberHero("LINK CHECKER", "Inspect suspicious links and messages", "↗", Cyan) }
+        item {
+            Text("PASTE A URL OR SUSPICIOUS MESSAGE", color = Cyan, fontSize = 12.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+            Text("Analysis stays on this device.", color = Muted, fontSize = 12.sp)
         }
-        ActionButton("ANALYZE LINK") { result = inspectLink(text) }
+        item {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                label = { Text("URL or message") },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Cyan, focusedLabelColor = Cyan, cursorColor = Green,
+                    unfocusedBorderColor = Muted, focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                )
+            )
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { text = clipboardManager.getText()?.text.orEmpty() },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)
+                ) { Text("PASTE") }
+                OutlinedButton(
+                    onClick = { text = ""; result = emptyList() },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Muted)
+                ) { Text("CLEAR") }
+            }
+        }
+        item { ActionButton("ANALYZE LINK") { result = inspectLink(text) } }
         if (result.isNotEmpty()) {
             val risky = result.any { it.risky }
-            NeonProgress(if (risky) "REVIEW WARNINGS" else "LOCAL PATTERN CHECK", 1f, if (risky) Red else Cyan,
-                if (risky) "Potential warning patterns found" else "No obvious warning pattern found")
-            result.forEach { finding -> SectionCard(finding.title, finding.detail, if (finding.risky) Red else Green) }
+            item {
+                NeonProgress(
+                    if (risky) "REVIEW WARNINGS" else "LOCAL PATTERN CHECK",
+                    1f, if (risky) Red else Cyan,
+                    if (risky) "Potential warning patterns found" else "No obvious warning pattern found"
+                )
+            }
+            items(result) { finding ->
+                SectionCard(finding.title, finding.detail, if (finding.risky) Red else Green)
+            }
         }
-        SectionCard("IMPORTANT LIMITATION", "This offline check looks for common suspicious URL patterns only. It does not query a live threat-intelligence database or guarantee safety.", Amber)
+        item {
+            SectionCard(
+                "IMPORTANT LIMITATION",
+                "This offline check looks for common suspicious URL patterns only. It does not query a live threat-intelligence database or guarantee safety. A clean result does not prove a link is safe.",
+                Amber
+            )
+        }
     }
 }
-
 private data class FileScanResult(val name: String, val size: Long, val sha256: String, val findings: List<String>, val status: String, val safe: Boolean)
 
 private fun scanSelectedFile(context: android.content.Context, uri: Uri): FileScanResult {
