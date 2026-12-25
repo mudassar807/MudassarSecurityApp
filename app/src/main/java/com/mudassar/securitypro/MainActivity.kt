@@ -694,7 +694,7 @@ private fun SecurityCheckPage() {
         label = "securityProgressShimmerOffset"
     )
     val warningCount = findings.count { !it.passed }
-    val statusTitle = if (warningCount == 0) "ALL AVAILABLE CHECKS PASSED" else "$warningCount ITEMS NEED ATTENTION"
+    val statusTitle = if (warningCount == 0) "ALL AVAILABLE CHECKS PASSED" else "$warningCount ITEM${if (warningCount == 1) "" else "S"} NEED ATTENTION"
     val statusTint = if (warningCount == 0) Green else Amber
 
     LazyColumn(
@@ -712,7 +712,7 @@ private fun SecurityCheckPage() {
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(158.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(126.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.dp.toPx()
                         val cx = size.width / 2f
@@ -775,17 +775,17 @@ private fun SecurityCheckPage() {
                         drawPath(shield, Red.copy(alpha=.30f), style = Stroke(sw*3.8f))
                         drawPath(shield, Color(0xFFFF6477), style = Stroke(sw*1.7f))
                     }
-                    Text("!", color = Color(0xFFFF8B98), fontSize = 68.sp, fontWeight = FontWeight.Black)
+                    Text("!", color = Color(0xFFFF8B98), fontSize = 56.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
                     if (scanning) "SCANNING DEVICE SETTINGS..." else if (scanComplete) "SECURITY CHECK COMPLETE" else "SCAN CANCELLED",
-                    color = Red, fontSize = 20.sp, fontWeight = FontWeight.Black
+                    color = Red, fontSize = 18.sp, fontWeight = FontWeight.Black
                 )
                 Text(
                     if (scanning) "Reviewing security settings available to this app"
                     else if (scanComplete) "Your local device check is ready"
                     else "The local check was stopped before completion",
-                    color = Color.White, fontSize = 12.sp,
+                    color = Color.White, fontSize = 11.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
                 Spacer(Modifier.height(13.dp))
@@ -813,8 +813,8 @@ private fun SecurityCheckPage() {
                 }
                 Text(
                     "${if (scanComplete) 100 else (scanStep * 100 / stages.size)}%",
-                    color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(top = 5.dp)
+                    color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 Spacer(Modifier.height(6.dp))
                 stages.forEachIndexed { index, stage ->
@@ -833,7 +833,7 @@ private fun SecurityCheckPage() {
                                 scanning && index == scanStep -> Color.White
                                 else -> Muted
                             },
-                            fontSize = 18.sp, fontWeight = FontWeight.Bold
+                            fontSize = 16.sp, fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(stage, color = if (index < scanStep) Color.White else Muted,
@@ -851,19 +851,43 @@ private fun SecurityCheckPage() {
                         Text("⚠", color = Red, fontSize = 25.sp)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("STAY ALERT", color = Red, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                            Text("This checks Android settings, not malware.", color = Color(0xFFFFB5C0), fontSize = 11.sp)
+                            Text("STAY ALERT", color = Red, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                            Text("Local checks review Android settings and visible app permissions. For malware, use Google Play Protect.", color = Color(0xFFFFB5C0), fontSize = 10.sp, lineHeight = 14.sp)
                         }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 if (scanning) {
-                    ActionButton("■  CANCEL SCAN") {
-                        scanning = false
-                        scanComplete = false
-                        wasCancelled = true
+                    Button(
+                        onClick = {
+                            scanning = false
+                            scanComplete = false
+                            wasCancelled = true
+                        },
+                        modifier = Modifier.fillMaxWidth().height(44.dp)
+                            .border(1.5.dp, Red, RoundedCornerShape(24.dp)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF5A0718),
+                            contentColor = Color(0xFFFFDDE2)
+                        ),
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        Text("■  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 13.sp)
                     }
-                } else if (!scanComplete) {
+                } else if (scanComplete) {
+                    Button(
+                        onClick = { openGooglePlayProtect(context) },
+                        modifier = Modifier.fillMaxWidth().height(44.dp)
+                            .border(1.5.dp, Green, RoundedCornerShape(24.dp)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF063A2B),
+                            contentColor = Green
+                        ),
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        Text("OPEN GOOGLE PLAY PROTECT", fontWeight = FontWeight.Black, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(5.dp))
                     ActionButton("↻  RUN SECURITY CHECK AGAIN") { scanning = true }
                 }
             }
