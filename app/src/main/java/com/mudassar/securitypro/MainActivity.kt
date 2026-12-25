@@ -749,8 +749,11 @@ private fun SecurityCheckPage() {
                             lineTo(size.width*.71f, cy+size.height*.10f)
                             lineTo(size.width*.76f, cy+size.height*.23f)
                         }
-                        drawPath(boltLeft, Red.copy(alpha = lightningPulse), style = Stroke(sw*1.35f, cap = StrokeCap.Round))
-                        drawPath(boltRight, Red.copy(alpha = lightningPulse), style = Stroke(sw*1.35f, cap = StrokeCap.Round))
+                        // Layered electric arcs create a brighter pulsing neon lightning effect.
+                        drawPath(boltLeft, Red.copy(alpha = lightningPulse * .16f), style = Stroke(sw*5.5f, cap = StrokeCap.Round))
+                        drawPath(boltRight, Red.copy(alpha = lightningPulse * .16f), style = Stroke(sw*5.5f, cap = StrokeCap.Round))
+                        drawPath(boltLeft, Color(0xFFFF243F).copy(alpha = lightningPulse), style = Stroke(sw*1.8f, cap = StrokeCap.Round))
+                        drawPath(boltRight, Color(0xFFFF243F).copy(alpha = lightningPulse), style = Stroke(sw*1.8f, cap = StrokeCap.Round))
                         drawCircle(Red.copy(alpha = .18f), size.minDimension*.45f,
                             androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(sw))
                         rotate(rotation, androidx.compose.ui.geometry.Offset(cx, cy)) {
@@ -771,8 +774,9 @@ private fun SecurityCheckPage() {
                             lineTo(cx-size.width*.19f, cy-size.height*.29f)
                             close()
                         }
-                        drawPath(shield, Color(0xFF4A0612).copy(alpha=.92f))
-                        drawPath(shield, Red.copy(alpha=.30f), style = Stroke(sw*3.8f))
+                        drawPath(shield, Color(0xFF4A0612).copy(alpha=.96f))
+                        drawPath(shield, Red.copy(alpha = lightningPulse * .13f), style = Stroke(sw*7.0f))
+                        drawPath(shield, Red.copy(alpha=.45f), style = Stroke(sw*3.8f))
                         drawPath(shield, Color(0xFFFF6477), style = Stroke(sw*1.7f))
                     }
                     Text("!", color = Color(0xFFFF8B98), fontSize = 56.sp, fontWeight = FontWeight.Black)
@@ -822,19 +826,41 @@ private fun SecurityCheckPage() {
                         Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            when {
-                                index < scanStep -> "✓"
-                                scanning && index == scanStep -> "◌"
-                                else -> "○"
-                            },
-                            color = when {
-                                index < scanStep -> Green
-                                scanning && index == scanStep -> Color.White
-                                else -> Muted
-                            },
-                            fontSize = 16.sp, fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            Modifier.size(22.dp)
+                                .border(
+                                    1.5.dp,
+                                    when {
+                                        index < scanStep -> Green
+                                        scanning && index == scanStep -> Color.White
+                                        else -> Muted.copy(alpha = .55f)
+                                    },
+                                    RoundedCornerShape(50)
+                                )
+                                .background(
+                                    when {
+                                        index < scanStep -> Green.copy(alpha = .18f)
+                                        scanning && index == scanStep -> Color.White.copy(alpha = .08f)
+                                        else -> Color.Transparent
+                                    },
+                                    RoundedCornerShape(50)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                when {
+                                    index < scanStep -> "✓"
+                                    scanning && index == scanStep -> "◌"
+                                    else -> "·"
+                                },
+                                color = when {
+                                    index < scanStep -> Green
+                                    scanning && index == scanStep -> Color.White
+                                    else -> Muted
+                                },
+                                fontSize = 13.sp, fontWeight = FontWeight.Black
+                            )
+                        }
                         Spacer(Modifier.width(10.dp))
                         Text(stage, color = if (index < scanStep) Color.White else Muted,
                             fontSize = 12.sp)
