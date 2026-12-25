@@ -7,3 +7,6 @@ Home refresh build request: 9647ac40a3d3ae98586f47c1b9835b2e3e992847
 
 Compact status panel and smaller eight-module cards
 Source commit: b7c0951a0b5d5552bfafec8b10eb482f12807a63
+
+Fix clipped home tile labels; keep all eight module names readable.
+Source commit: 5d67134e3f23f0c9c39975f01fc404715329ee8e
