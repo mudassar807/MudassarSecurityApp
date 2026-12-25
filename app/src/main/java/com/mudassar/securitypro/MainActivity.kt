@@ -767,19 +767,50 @@ private fun SecurityCheckPage() {
                                 androidx.compose.ui.geometry.Size(size.minDimension*.78f,size.minDimension*.78f),
                                 style = Stroke(sw, cap = StrokeCap.Round))
                         }
+                        // Bold red cyber shield: broad shoulders, curved sides and a rounded lower point.
                         val shield = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(cx, cy-size.height*.43f)
-                            lineTo(cx+size.width*.19f, cy-size.height*.29f)
-                            lineTo(cx+size.width*.16f, cy+size.height*.12f)
-                            quadraticTo(cx, cy+size.height*.47f, cx-size.width*.16f, cy+size.height*.12f)
-                            lineTo(cx-size.width*.19f, cy-size.height*.29f)
+                            moveTo(cx, cy-size.height*.46f)
+                            cubicTo(cx+size.width*.10f, cy-size.height*.39f,
+                                cx+size.width*.22f, cy-size.height*.32f,
+                                cx+size.width*.22f, cy-size.height*.27f)
+                            lineTo(cx+size.width*.19f, cy+size.height*.08f)
+                            cubicTo(cx+size.width*.17f, cy+size.height*.29f,
+                                cx+size.width*.07f, cy+size.height*.43f,
+                                cx, cy+size.height*.46f)
+                            cubicTo(cx-size.width*.07f, cy+size.height*.43f,
+                                cx-size.width*.17f, cy+size.height*.29f,
+                                cx-size.width*.19f, cy+size.height*.08f)
+                            lineTo(cx-size.width*.22f, cy-size.height*.27f)
+                            cubicTo(cx-size.width*.22f, cy-size.height*.32f,
+                                cx-size.width*.10f, cy-size.height*.39f,
+                                cx, cy-size.height*.46f)
                             close()
                         }
-                        drawPath(shield, Color(0xFF4A0612).copy(alpha=.96f))
-                        drawPath(shield, Color(0xFFFF123B).copy(alpha = lightningPulse * .30f), style = Stroke(sw*10.0f, cap = StrokeCap.Round))
-                        drawPath(shield, Color(0xFFFF234B).copy(alpha = lightningPulse * .78f), style = Stroke(sw*5.4f, cap = StrokeCap.Round))
-                        drawPath(shield, Color(0xFFFF647F), style = Stroke(sw*2.8f, cap = StrokeCap.Round))
-                        drawPath(shield, Color(0xFFFFC0CA).copy(alpha = .88f), style = Stroke(sw*.9f, cap = StrokeCap.Round))
+                        drawPath(shield, Brush.verticalGradient(
+                            listOf(Color(0xFF87051D), Color(0xFF3B0612), Color(0xFF17040A)),
+                            startY = cy-size.height*.46f, endY = cy+size.height*.46f
+                        ))
+                        drawPath(shield, Color(0xFFFF123B).copy(alpha = lightningPulse * .48f),
+                            style = Stroke(sw*12f, cap = StrokeCap.Round))
+                        drawPath(shield, Color(0xFFFF234B).copy(alpha = lightningPulse * .92f),
+                            style = Stroke(sw*5.8f, cap = StrokeCap.Round))
+                        drawPath(shield, Color(0xFFFF647F), style = Stroke(sw*3.1f, cap = StrokeCap.Round))
+                        drawPath(shield, Color(0xFFFFD0D8).copy(alpha = .96f),
+                            style = Stroke(sw*1.1f, cap = StrokeCap.Round))
+                        // Inner illuminated rim gives the emblem a layered neon edge.
+                        val innerShield = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(cx, cy-size.height*.39f)
+                            lineTo(cx+size.width*.17f, cy-size.height*.24f)
+                            lineTo(cx+size.width*.145f, cy+size.height*.07f)
+                            cubicTo(cx+size.width*.13f, cy+size.height*.25f,
+                                cx+size.width*.055f, cy+size.height*.35f, cx, cy+size.height*.38f)
+                            cubicTo(cx-size.width*.055f, cy+size.height*.35f,
+                                cx-size.width*.13f, cy+size.height*.25f, cx-size.width*.145f, cy+size.height*.07f)
+                            lineTo(cx-size.width*.17f, cy-size.height*.24f)
+                            close()
+                        }
+                        drawPath(innerShield, Color(0xFFFF7A91).copy(alpha = .72f),
+                            style = Stroke(sw*1.1f, cap = StrokeCap.Round))
                     }
                     Text("!", color = Color(0xFFFFA0AD), fontSize = 49.sp, fontWeight = FontWeight.Black)
                 }
@@ -796,25 +827,37 @@ private fun SecurityCheckPage() {
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth().height(14.dp)
-                        .border(1.6.dp, Color(0xFFFF7185).copy(alpha=.95f), RoundedCornerShape(50.dp))
-                        .background(Color(0xFF350713), RoundedCornerShape(50.dp))
+                    Modifier.fillMaxWidth().height(17.dp)
+                        .border(1.8.dp, Color(0xFFFF7185), RoundedCornerShape(50.dp))
+                        .background(Color(0xFF24040C), RoundedCornerShape(50.dp))
+                        .padding(2.dp)
                 ) {
-                    Box(
-                        Modifier.fillMaxWidth(if (scanComplete) 1f else scanStep / stages.size.toFloat())
-                            .fillMaxHeight()
-                            .background(Brush.horizontalGradient(listOf(Color(0xFFB5092C), Red, Color(0xFFFFA0AA))), RoundedCornerShape(50.dp))
-                    ) {
-                        if (scanning) {
-                            Box(
-                                Modifier.fillMaxHeight().width(28.dp)
-                                    .offset(x = (progressShimmer * 72).dp)
-                                    .background(
-                                        Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha=.48f), Color.Transparent)),
-                                        RoundedCornerShape(50.dp)
-                                    )
-                            )
-                        }
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val progressWidth = if (scanComplete) 1f else
+                            (scanStep / stages.size.toFloat()).coerceIn(0f, 1f)
+                        Box(
+                            Modifier.fillMaxWidth(progressWidth).fillMaxHeight()
+                                .background(
+                                    Brush.horizontalGradient(listOf(
+                                        Color(0xFF9E001F), Color(0xFFFF1744),
+                                        Color(0xFFFF4968), Color(0xFFFFA0B0)
+                                    )),
+                                    RoundedCornerShape(50.dp)
+                                )
+                        )
+                        // A moving white-hot highlight sweeps across the red bar even at 100%.
+                        Box(
+                            Modifier.align(Alignment.CenterStart)
+                                .offset(x = (maxWidth * progressShimmer) - 34.dp)
+                                .width(34.dp).fillMaxHeight()
+                                .background(
+                                    Brush.horizontalGradient(listOf(
+                                        Color.Transparent, Color.White.copy(alpha = .78f),
+                                        Color(0xFFFFB5C0).copy(alpha = .42f), Color.Transparent
+                                    )),
+                                    RoundedCornerShape(50.dp)
+                                )
+                        )
                     }
                 }
                 Text(
