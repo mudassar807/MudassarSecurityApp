@@ -273,6 +273,15 @@ private fun LinkCheckerPage() {
             minLines = 3, label = { Text("URL or message") }, colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Cyan, focusedLabelColor = Cyan, cursorColor = Green,
                 unfocusedBorderColor = Muted, focusedTextColor = Color.White, unfocusedTextColor = Color.White))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                val clip = clipboard?.primaryClip
+                if (clip != null && clip.itemCount > 0) text = clip.getItemAt(0).coerceToText(context).toString()
+            }, modifier = Modifier.weight(1f)) { Text("PASTE", color = Cyan) }
+            OutlinedButton(onClick = { text = ""; result = emptyList() },
+                modifier = Modifier.weight(1f)) { Text("CLEAR", color = Muted) }
+        }
         ActionButton("ANALYZE LINK") { result = inspectLink(text) }
         if (result.isNotEmpty()) {
             result.forEach { finding -> SectionCard(finding.title, finding.detail, if (finding.risky) Amber else Green) }
