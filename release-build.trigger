@@ -28,3 +28,5 @@ Source commit: e608e44b9a432ba5e4d8920f3d695925618ada08
 
 Security Check visual update: animated red neon shield, electric circuit/lightning effects, and moving red progress shimmer.
 Source commit: 2e0e2daea10d633825db417dd03cdde6b3be48d8
+
+Google Play Protect launch integration: 7ac5ed14c088d5d98ca717bd0cd6a580e1119763
