@@ -250,26 +250,44 @@ private fun ActionButton(label: String, onClick: () -> Unit) {
 }
 @Composable
 private fun CyberHero(title: String, subtitle: String, symbol: String, tint: Color) {
+    val kind = when {
+        title.contains("LINK") -> "link"
+        title.contains("PRIVACY") -> "eye"
+        title.contains("PERMISSION") -> "apps"
+        title.contains("SCREEN") -> "phone"
+        title.contains("ABOUT") -> "crown"
+        title.contains("DEVICE") -> "phone"
+        else -> "shield"
+    }
     val pulse by rememberInfiniteTransition(label = "cyberHero").animateFloat(
         initialValue = .45f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "heroPulse"
     )
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)
         .border(1.6.dp, tint.copy(alpha = pulse), RoundedCornerShape(18.dp))
-        .background(Brush.verticalGradient(listOf(tint.copy(alpha = .19f), Color(0xFF06151D), Color(0xFF02090D))), RoundedCornerShape(18.dp))
+        .background(Brush.verticalGradient(listOf(tint.copy(alpha = .20f), Color(0xFF06151D), Color(0xFF02090D))), RoundedCornerShape(18.dp))
         .padding(vertical = 13.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                drawCircle(tint.copy(alpha = .22f), style = Stroke(2.dp.toPx()))
-                drawCircle(tint.copy(alpha = .48f), radius = size.minDimension * .38f, style = Stroke(1.dp.toPx()))
-                drawArc(tint, -85f, 275f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                val mid = size.height*.5f
+                for (side in listOf(-1f,1f)) {
+                    val p=androidx.compose.ui.graphics.Path().apply {
+                        moveTo(size.width*.5f+side*size.width*.13f,mid)
+                        lineTo(size.width*.5f+side*size.width*.29f,mid)
+                        lineTo(size.width*.5f+side*size.width*.38f,mid-size.height*.20f)
+                        lineTo(size.width*.5f+side*size.width*.48f,mid-size.height*.20f)
+                    }
+                    drawPath(p,tint.copy(alpha=.35f),style=Stroke(1.2.dp.toPx()))
+                    drawCircle(tint.copy(alpha=.5f),2.dp.toPx(),androidx.compose.ui.geometry.Offset(size.width*.5f+side*size.width*.48f,mid-size.height*.20f))
+                }
             }
-            Text(symbol, color = tint, fontSize = 45.sp, fontWeight = FontWeight.Black)
+            CyberEmblem(kind,tint,Modifier.size(100.dp))
         }
         Text(title, color = tint, fontSize = 17.sp, fontWeight = FontWeight.Black)
         Text(subtitle, color = Color(0xFFE4F3F7), fontSize = 11.sp)
     }
 }
+
 @Composable
 private fun NeonProgress(label: String, progress: Float, tint: Color, detail: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)
@@ -708,12 +726,15 @@ private fun DashboardPage() {
 
 @Composable
 private fun DeviceInfoPage() {
-    SectionCard("Manufacturer", Build.MANUFACTURER)
-    SectionCard("Device", Build.MODEL)
-    SectionCard("Brand", Build.BRAND)
-    SectionCard("Android", "Version ${Build.VERSION.RELEASE} • SDK ${Build.VERSION.SDK_INT}")
-    SectionCard("Security patch", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" })
-    SectionCard("App version", "Mudassar Security Pro • 5.1.0")
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { CyberHero("DEVICE INFO", "Hardware and Android system details", "▣", Color(0xFFB66BFF)) }
+        item { SectionCard("MANUFACTURER", Build.MANUFACTURER, Color(0xFFB66BFF)) }
+        item { SectionCard("DEVICE MODEL", Build.MODEL, Cyan) }
+        item { SectionCard("BRAND", Build.BRAND, Green) }
+        item { SectionCard("ANDROID VERSION", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Cyan) }
+        item { SectionCard("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" }, Green) }
+        item { SectionCard("APP VERSION", "Mudassar Security Pro • 5.1.0", Amber) }
+    }
 }
 
 @Composable
@@ -731,12 +752,13 @@ private fun PrivacyPage() {
 @Composable
 private fun ScreenManagerPage() {
     val context = LocalContext.current
-    SectionCard("Screen lock", "Android controls screen-lock security. This app can open the system settings but cannot silently set or bypass your lock.")
-    ActionButton("OPEN DISPLAY SETTINGS") { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
-    ActionButton("OPEN SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
-    ActionButton("OPEN LOCK SCREEN SETTINGS") {
-        try { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
-        catch (_: Exception) { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { CyberHero("SCREEN MANAGER", "Manage screen and lock settings safely", "▣", Color(0xFFE45BDF)) }
+        item { SectionCard("SCREEN LOCK", "Android controls your screen-lock security. This app can open system settings but cannot silently set, bypass or remotely control your lock.", Color(0xFFE45BDF)) }
+        item { ActionButton("OPEN DISPLAY SETTINGS") { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
+        item { ActionButton("OPEN SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
+        item { SectionCard("APP LOCK", "Use Android's built-in screen pinning, app lock or secure folder features when your device manufacturer provides them.", Color(0xFFE45BDF)) }
+        item { ActionButton("OPEN DEVICE SETTINGS") { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
     }
 }
 
@@ -755,21 +777,29 @@ private fun PermissionsPage() {
             } ?: emptyList()
         } catch (_: Exception) { emptyList() }
     }
-    if (permissions.isEmpty()) SectionCard("No permissions declared", "This version currently does not request sensitive Android permissions.")
-    else permissions.forEach { (name, granted) ->
-        SectionCard(name, if (granted) "Granted" else "Not granted", if (granted) Green else Muted)
-    }
-    ActionButton("OPEN APP SETTINGS") {
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { CyberHero("APP PERMISSIONS", "Review access declared by this app", "⬡", Cyan) }
+        item { SectionCard("PERMISSIONS UNDER CONTROL", "This page reports permissions requested by Mudassar Security Pro itself. Android limits visibility into permissions of other installed apps.", Cyan) }
+        if (permissions.isEmpty()) item { SectionCard("NO PERMISSIONS DECLARED", "This version currently does not request sensitive Android permissions.", Green) }
+        else items(permissions) { (name, granted) ->
+            item { SectionCard(name, if (granted) "GRANTED" else "NOT GRANTED", if (granted) Green else Muted) }
+        }
+        item { ActionButton("OPEN APP SETTINGS") {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+        } }
     }
 }
 
 @Composable
 private fun AboutPage() {
-    SectionCard("Mudassar Security Pro", "Cyber Defense Center • Native Android edition • Version 5.1.0")
-    SectionCard("Purpose", "Device security checks, local file inspection, visible-app permission review, and offline URL pattern checks.")
-    SectionCard("Transparency", "This app does not claim to be antivirus software and does not perform hidden scans of other applications.")
-    SectionCard("Developer", "Mudassar Security Pro")
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { CyberHero("MUDASSAR SECURITY PRO", "Cyber Defense Center • Native Android", "♛", Green) }
+        item { SectionCard("VERSION", "5.1.0 • Android native edition", Cyan) }
+        item { SectionCard("DEVELOPER", "Mudassar Security Pro", Green) }
+        item { SectionCard("PURPOSE", "Device security checks, local file inspection, visible-app permission review, and offline URL pattern checks.", Cyan) }
+        item { SectionCard("TRANSPARENCY", "This app does not claim to be antivirus software and does not perform hidden scans of other applications. Use Google Play Protect for Android malware checks.", Amber) }
+        item { SectionCard("STAY SAFE • STAY SECURE", "Never share OTPs, PINs or recovery codes. Keep Android and apps updated.", Green) }
+    }
 }
 
 @Composable
