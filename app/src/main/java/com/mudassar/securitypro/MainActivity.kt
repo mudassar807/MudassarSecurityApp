@@ -218,17 +218,137 @@ private fun StatusPill(label: String, value: String, tint: Color, modifier: Modi
 }
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 78.dp).border(1.5.dp, module.color, RoundedCornerShape(15.dp))
-        .background(Brush.verticalGradient(listOf(module.color.copy(alpha = .20f), Color(0xFF071820), Color(0xFF030B11))),
-            RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(32.dp).border(1.dp, module.color.copy(alpha = .7f), RoundedCornerShape(10.dp))
-            .background(module.color.copy(alpha = .12f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-            Text(module.symbol, color = module.color, fontSize = 20.sp, fontWeight = FontWeight.Black)
+    Box(
+        modifier.height(108.dp)
+            .border(3.dp, module.color.copy(alpha = .16f), RoundedCornerShape(17.dp))
+            .background(
+                Brush.verticalGradient(listOf(module.color.copy(alpha = .23f), Color(0xFF071820), Color(0xFF02090D))),
+                RoundedCornerShape(17.dp)
+            )
+            .border(1.7.dp, module.color.copy(alpha = .96f), RoundedCornerShape(17.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp, vertical = 7.dp)
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val faint = module.color.copy(alpha = .24f)
+            val midY = size.height * .42f
+            val left = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, midY); lineTo(size.width * .16f, midY)
+                lineTo(size.width * .25f, midY - 13.dp.toPx())
+                lineTo(size.width * .38f, midY - 13.dp.toPx())
+            }
+            val right = androidx.compose.ui.graphics.Path().apply {
+                moveTo(size.width, midY); lineTo(size.width * .84f, midY)
+                lineTo(size.width * .75f, midY - 13.dp.toPx())
+                lineTo(size.width * .62f, midY - 13.dp.toPx())
+            }
+            drawPath(left, faint, style = Stroke(1.2.dp.toPx()))
+            drawPath(right, faint, style = Stroke(1.2.dp.toPx()))
+            drawCircle(faint, 2.dp.toPx(), androidx.compose.ui.geometry.Offset(3.dp.toPx(), midY))
+            drawCircle(faint, 2.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width - 3.dp.toPx(), midY))
         }
-        Spacer(Modifier.height(4.dp))
-        Text(module.title, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
-            maxLines = 2, lineHeight = 11.sp)
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
+            NeonModuleIcon(module.title, module.color, Modifier.size(58.dp))
+            Spacer(Modifier.height(3.dp))
+            Text(module.title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 2, lineHeight = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun NeonModuleIcon(title: String, tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val sw = 2.5.dp.toPx()
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+        val glow = tint.copy(alpha = .16f)
+        drawCircle(glow, radius = s * .48f)
+        drawCircle(tint.copy(alpha = .28f), radius = s * .43f, style = Stroke(sw * .65f))
+        drawCircle(tint.copy(alpha = .85f), radius = s * .36f, style = Stroke(sw * .85f))
+        when {
+            title.contains("Security Check") -> {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(center.x, s*.16f); lineTo(s*.78f, s*.29f); lineTo(s*.74f, s*.60f)
+                    quadraticTo(center.x, s*.91f, s*.26f, s*.60f); lineTo(s*.22f, s*.29f); close()
+                }
+                drawPath(p, tint, style = Stroke(sw, cap = StrokeCap.Round))
+                drawLine(tint, androidx.compose.ui.geometry.Offset(center.x, s*.34f),
+                    androidx.compose.ui.geometry.Offset(center.x, s*.57f), sw*1.35f, cap = StrokeCap.Round)
+                drawCircle(tint, sw*.7f, androidx.compose.ui.geometry.Offset(center.x, s*.68f))
+            }
+            title.contains("Link Checker") -> {
+                rotate(-42f, center) {
+                    drawRoundRect(tint, androidx.compose.ui.geometry.Offset(s*.19f,s*.34f),
+                        androidx.compose.ui.geometry.Size(s*.39f,s*.23f), androidx.compose.ui.geometry.CornerRadius(s*.11f),
+                        style = Stroke(sw*1.5f))
+                    drawRoundRect(tint, androidx.compose.ui.geometry.Offset(s*.43f,s*.43f),
+                        androidx.compose.ui.geometry.Size(s*.39f,s*.23f), androidx.compose.ui.geometry.CornerRadius(s*.11f),
+                        style = Stroke(sw*1.5f))
+                }
+            }
+            title.contains("Dashboard") -> {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(center.x,s*.17f); lineTo(s*.78f,s*.29f); lineTo(s*.74f,s*.61f)
+                    quadraticTo(center.x,s*.88f,s*.26f,s*.61f); lineTo(s*.22f,s*.29f); close()
+                }
+                drawPath(p,tint,style=Stroke(sw))
+                val check=androidx.compose.ui.graphics.Path().apply {
+                    moveTo(s*.37f,s*.49f); lineTo(s*.47f,s*.59f); lineTo(s*.66f,s*.39f)
+                }
+                drawPath(check,tint,style=Stroke(sw*1.5f,cap=StrokeCap.Round))
+            }
+            title.contains("Device Info") -> {
+                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(s*.31f,s*.16f),
+                    androidx.compose.ui.geometry.Size(s*.38f,s*.68f), androidx.compose.ui.geometry.CornerRadius(s*.07f),
+                    style=Stroke(sw*1.3f))
+                drawLine(tint, androidx.compose.ui.geometry.Offset(s*.40f,s*.25f),
+                    androidx.compose.ui.geometry.Offset(s*.60f,s*.25f), sw)
+                drawCircle(tint, sw*.7f, androidx.compose.ui.geometry.Offset(center.x,s*.74f))
+            }
+            title.contains("Privacy") -> {
+                val eye=androidx.compose.ui.graphics.Path().apply {
+                    moveTo(s*.15f,center.y); quadraticTo(center.x,s*.18f,s*.85f,center.y)
+                    quadraticTo(center.x,s*.82f,s*.15f,center.y)
+                }
+                drawPath(eye,tint,style=Stroke(sw*1.3f))
+                drawCircle(tint,radius=s*.12f,center=center)
+            }
+            title.contains("Screen Manager") -> {
+                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(s*.30f,s*.13f),
+                    androidx.compose.ui.geometry.Size(s*.40f,s*.72f), androidx.compose.ui.geometry.CornerRadius(s*.08f),
+                    style=Stroke(sw*1.25f))
+                drawArc(tint,180f,180f,false,androidx.compose.ui.geometry.Offset(s*.41f,s*.39f),
+                    androidx.compose.ui.geometry.Size(s*.18f,s*.18f),style=Stroke(sw))
+                drawRoundRect(tint,androidx.compose.ui.geometry.Offset(s*.39f,s*.48f),
+                    androidx.compose.ui.geometry.Size(s*.22f,s*.18f),androidx.compose.ui.geometry.CornerRadius(s*.03f))
+            }
+            title.contains("Permissions") -> {
+                val box = s*.20f
+                listOf(
+                    androidx.compose.ui.geometry.Offset(s*.23f,s*.23f),
+                    androidx.compose.ui.geometry.Offset(s*.53f,s*.23f),
+                    androidx.compose.ui.geometry.Offset(s*.23f,s*.53f),
+                    androidx.compose.ui.geometry.Offset(s*.53f,s*.53f)
+                ).forEach { drawRoundRect(tint,it,androidx.compose.ui.geometry.Size(box,box),
+                    androidx.compose.ui.geometry.CornerRadius(s*.035f)) }
+                val check=androidx.compose.ui.graphics.Path().apply {
+                    moveTo(s*.51f,s*.68f); lineTo(s*.61f,s*.77f); lineTo(s*.82f,s*.51f)
+                }
+                drawPath(check,Color(0xFF02090D),style=Stroke(sw*2.4f,cap=StrokeCap.Round))
+            }
+            else -> {
+                val crown=androidx.compose.ui.graphics.Path().apply {
+                    moveTo(s*.20f,s*.68f); lineTo(s*.14f,s*.32f); lineTo(s*.37f,s*.48f)
+                    lineTo(center.x,s*.20f); lineTo(s*.63f,s*.48f); lineTo(s*.86f,s*.32f)
+                    lineTo(s*.80f,s*.68f); close()
+                }
+                drawPath(crown,tint,style=Stroke(sw,cap=StrokeCap.Round))
+                drawLine(tint,androidx.compose.ui.geometry.Offset(s*.23f,s*.77f),
+                    androidx.compose.ui.geometry.Offset(s*.77f,s*.77f),sw*1.3f,cap=StrokeCap.Round)
+            }
+        }
     }
 }
 @Composable
