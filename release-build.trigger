@@ -1,2 +1,2 @@
-Build request: compact mockup home dashboard.
-Source commit: 4bbff67663430e52a199cbced3eabee3e3a57f86
+Build request: neon mockup feature screens and dashboard visuals.
+Source commit: 486ed372462471c0b2ea23a06a4a8bc271c38e44
