@@ -534,33 +534,52 @@ private fun DeviceHealthGraph() {
 @Composable
 private fun SecurityCheckPage() {
     val context = LocalContext.current
-    val locked = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
-    val patch = Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported by device" }
+    val keyguard = context.getSystemService(KeyguardManager::class.java)
+    val locked = keyguard?.isDeviceSecure == true
+    val adbEnabled = Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+    val developerOptions = Settings.Global.getInt(
+        context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0
+    ) == 1
+    val patch = Build.VERSION.SECURITY_PATCH
+    val patchTime = runCatching {
+        java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(patch)?.time
+    }.getOrNull()
+    val patchAgeDays = patchTime?.let { ((System.currentTimeMillis() - it).coerceAtLeast(0L) / 86_400_000L).toInt() }
+    val patchLabel = when {
+        patchAgeDays == null -> "Not reported by device"
+        patchAgeDays > 365 -> "Old security patch • $patch ($patchAgeDays days ago)"
+        else -> "$patch • $patchAgeDays days ago"
+    }
+    val patchTint = if (patchAgeDays == null || patchAgeDays > 365) Amber else Green
+    val warningCount = listOf(!locked, adbEnabled, patchAgeDays == null || patchAgeDays > 365).count { it }
+    val statusTitle = if (warningCount == 0) "LOCAL CHECKS: NO WARNINGS" else "LOCAL CHECKS: $warningCount ATTENTION"
+    val statusTint = if (warningCount == 0) Green else Amber
     val pulse by rememberInfiniteTransition(label = "securityScan").animateFloat(
         initialValue = .35f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "scanPulse"
     )
     LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("SECURITY CHECK", "Reviewing local device security", "🛡", Red) }
+        item { CyberHero("SECURITY CHECK", "Checking settings available on this device", "🛡", Red) }
         item {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                .border(1.4.dp, Red.copy(alpha = pulse), RoundedCornerShape(14.dp))
-                .background(Red.copy(alpha = .10f), RoundedCornerShape(14.dp)).padding(12.dp),
+                .border(1.4.dp, statusTint.copy(alpha = pulse), RoundedCornerShape(14.dp))
+                .background(statusTint.copy(alpha = .10f), RoundedCornerShape(14.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(if (locked) "✓" else "!", color = if (locked) Green else Amber, fontSize = 25.sp)
+                Text(if (warningCount == 0) "✓" else "!", color = statusTint, fontSize = 25.sp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(if (locked) "DEVICE LOCK ENABLED" else "DEVICE LOCK NEEDS ATTENTION",
-                        color = if (locked) Green else Amber, fontWeight = FontWeight.ExtraBold)
-                    Text(if (locked) "A secure screen lock is configured." else "Set a PIN, password or pattern in Android settings.",
+                    Text(statusTitle, color = statusTint, fontWeight = FontWeight.ExtraBold)
+                    Text("Results are based on readable Android settings, not a malware scan.",
                         color = Color.White, fontSize = 12.sp)
                 }
             }
         }
-        item { NeonProgress("LOCAL CHECKS", 1f, Red, "Device lock and system details reviewed") }
-        item { SectionCard("ANDROID VERSION", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Cyan) }
-        item { SectionCard("SECURITY PATCH", patch, Green) }
-        item { SectionCard("MALWARE PROTECTION", "This app can inspect user-selected files locally and review declared dangerous permissions for visible apps. It is not a full antivirus engine. Use Google Play Protect for malware checks.", Amber) }
+        item { SectionCard("SCREEN LOCK", if (locked) "PASS • A secure PIN, password or pattern is configured." else "WARNING • No secure screen lock is configured.", if (locked) Green else Amber) }
+        item { SectionCard("USB DEBUGGING", if (adbEnabled) "WARNING • USB debugging is enabled. Turn it off when not needed." else "PASS • USB debugging is off.", if (adbEnabled) Amber else Green) }
+        item { SectionCard("DEVELOPER OPTIONS", if (developerOptions) "INFO • Developer options are enabled. Review settings if you do not use them." else "PASS • Developer options are off.", if (developerOptions) Amber else Green) }
+        item { SectionCard("ANDROID VERSION", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT} (device information)", Cyan) }
+        item { SectionCard("SECURITY PATCH", patchLabel, patchTint) }
+        item { SectionCard("MALWARE PROTECTION", "This app does not perform a full malware scan. Use Google Play Protect for app malware checks. File inspection is limited to files you select.", Amber) }
         item { ActionButton("OPEN ANDROID SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
     }
 }
