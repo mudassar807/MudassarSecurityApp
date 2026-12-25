@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -827,37 +828,51 @@ private fun SecurityCheckPage() {
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth().height(17.dp)
-                        .border(1.8.dp, Color(0xFFFF7185), RoundedCornerShape(50.dp))
+                    Modifier.fillMaxWidth().height(24.dp)
+                        .border(2.2.dp, Color(0xFFFF7185), RoundedCornerShape(50.dp))
                         .background(Color(0xFF24040C), RoundedCornerShape(50.dp))
-                        .padding(2.dp)
+                        .padding(3.dp)
+                        .clip(RoundedCornerShape(50.dp))
                 ) {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                    BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(50.dp))) {
                         val progressWidth = if (scanComplete) 1f else
                             (scanStep / stages.size.toFloat()).coerceIn(0f, 1f)
                         Box(
                             Modifier.fillMaxWidth(progressWidth).fillMaxHeight()
+                                .clip(RoundedCornerShape(50.dp))
                                 .background(
                                     Brush.horizontalGradient(listOf(
-                                        Color(0xFF9E001F), Color(0xFFFF1744),
-                                        Color(0xFFFF4968), Color(0xFFFFA0B0)
+                                        Color(0xFF780018), Color(0xFFE90035),
+                                        Color(0xFFFF1744), Color(0xFFFF5274),
+                                        Color(0xFFFFB0BE)
                                     )),
                                     RoundedCornerShape(50.dp)
                                 )
-                        )
-                        // A moving white-hot highlight sweeps across the red bar even at 100%.
-                        Box(
-                            Modifier.align(Alignment.CenterStart)
-                                .offset(x = (maxWidth * progressShimmer) - 34.dp)
-                                .width(34.dp).fillMaxHeight()
-                                .background(
-                                    Brush.horizontalGradient(listOf(
-                                        Color.Transparent, Color.White.copy(alpha = .78f),
-                                        Color(0xFFFFB5C0).copy(alpha = .42f), Color.Transparent
-                                    )),
-                                    RoundedCornerShape(50.dp)
+                        ) {
+                            // The hot scan beam stays clipped inside the filled portion.
+                            BoxWithConstraints(Modifier.fillMaxSize()) {
+                                Box(
+                                    Modifier.align(Alignment.CenterStart)
+                                        .offset(x = (maxWidth * progressShimmer) - 38.dp)
+                                        .width(38.dp).fillMaxHeight()
+                                        .background(
+                                            Brush.horizontalGradient(listOf(
+                                                Color.Transparent, Color.White.copy(alpha = .92f),
+                                                Color(0xFFFFD6DE).copy(alpha = .65f), Color.Transparent
+                                            )),
+                                            RoundedCornerShape(50.dp)
+                                        )
                                 )
-                        )
+                            }
+                        }
+                        // Fine cyber scan rails add depth without drawing outside the bar.
+                        Canvas(Modifier.fillMaxSize()) {
+                            val line = Color(0xFFFFB6C4).copy(alpha = .22f)
+                            drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height*.24f),
+                                androidx.compose.ui.geometry.Offset(size.width, size.height*.24f), 1.dp.toPx())
+                            drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height*.76f),
+                                androidx.compose.ui.geometry.Offset(size.width, size.height*.76f), 1.dp.toPx())
+                        }
                     }
                 }
                 Text(
@@ -1007,6 +1022,16 @@ private fun SecurityCheckPage() {
                         Text("${findings.size} local checks reviewed • No fake security score",
                             color = Color.White, fontSize = 11.sp)
                     }
+                }
+            }
+            item {
+                val passedCount = findings.count { it.passed && !it.informational }
+                val attentionCount = findings.count { !it.passed }
+                val infoCount = findings.count { it.informational }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MetricCard("PASSED", passedCount.toString(), Green, Modifier.weight(1f))
+                    MetricCard("ATTENTION", attentionCount.toString(), Amber, Modifier.weight(1f))
+                    MetricCard("INFO", infoCount.toString(), Cyan, Modifier.weight(1f))
                 }
             }
             item {
