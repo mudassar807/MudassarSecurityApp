@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -700,7 +701,49 @@ private fun SecurityCheckPage() {
     val statusTint = if (warningCount == 0) Green else Amber
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().drawBehind {
+            // Full-screen cyber HUD rails, corner traces and a rotating-style radar motif.
+            val redLine = Color(0xFFFF1744).copy(alpha = .42f)
+            val cyanLine = Color(0xFF13CBEF).copy(alpha = .42f)
+            val greenLine = Color(0xFF16F58A).copy(alpha = .36f)
+            val sw = 1.4.dp.toPx()
+            val left = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, size.height*.10f); lineTo(size.width*.07f, size.height*.10f)
+                lineTo(size.width*.12f, size.height*.13f); lineTo(size.width*.12f, size.height*.22f)
+                lineTo(size.width*.045f, size.height*.25f); lineTo(0f, size.height*.29f)
+            }
+            val right = androidx.compose.ui.graphics.Path().apply {
+                moveTo(size.width, size.height*.10f); lineTo(size.width*.93f, size.height*.10f)
+                lineTo(size.width*.88f, size.height*.13f); lineTo(size.width*.88f, size.height*.22f)
+                lineTo(size.width*.955f, size.height*.25f); lineTo(size.width, size.height*.29f)
+            }
+            drawPath(left, redLine, style=Stroke(sw*1.8f))
+            drawPath(right, cyanLine, style=Stroke(sw*1.8f))
+            drawLine(greenLine, androidx.compose.ui.geometry.Offset(0f,size.height*.47f),
+                androidx.compose.ui.geometry.Offset(size.width*.055f,size.height*.47f),sw*2,cap=StrokeCap.Round)
+            drawLine(greenLine, androidx.compose.ui.geometry.Offset(size.width*.945f,size.height*.47f),
+                androidx.compose.ui.geometry.Offset(size.width,size.height*.47f),sw*2,cap=StrokeCap.Round)
+            val radar = androidx.compose.ui.geometry.Offset(size.width*.82f,size.height*.62f)
+            for (ring in 1..4) drawCircle(redLine.copy(alpha=.12f), size.minDimension*(.045f*ring),
+                radar, style=Stroke(sw))
+            for (tick in 0..23) {
+                val angle = tick * (Math.PI*2/24)
+                val radius = size.minDimension*.20f
+                val x1 = radar.x + kotlin.math.cos(angle).toFloat()*radius
+                val y1 = radar.y + kotlin.math.sin(angle).toFloat()*radius
+                val x2 = radar.x + kotlin.math.cos(angle).toFloat()*(radius+if(tick%3==0) 7.dp.toPx() else 3.dp.toPx())
+                val y2 = radar.y + kotlin.math.sin(angle).toFloat()*(radius+if(tick%3==0) 7.dp.toPx() else 3.dp.toPx())
+                drawLine(if(tick%3==0) redLine else cyanLine,
+                    androidx.compose.ui.geometry.Offset(x1,y1), androidx.compose.ui.geometry.Offset(x2,y2),
+                    if(tick%3==0) 2.dp.toPx() else 1.dp.toPx())
+            }
+            // Subtle hex-tech floor pattern.
+            for (row in 0..9) for (col in 0..5) {
+                val x = size.width*(col/5f) + (if(row%2==0) 0f else size.width*.045f)
+                val y = size.height*(.78f + row*.025f)
+                drawCircle(cyanLine.copy(alpha=.10f), 1.2.dp.toPx(), androidx.compose.ui.geometry.Offset(x,y))
+            }
+        },
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -827,63 +870,68 @@ private fun SecurityCheckPage() {
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
                 Spacer(Modifier.height(8.dp))
-                Box(
-                    Modifier.fillMaxWidth().height(48.dp)
-                        .background(Color(0xFF24040C), CutCornerShape(9.dp))
-                        .border(2.4.dp, Color(0xFFFF7185), CutCornerShape(9.dp))
-                        .padding(4.dp)
-                        .clip(CutCornerShape(6.dp))
-                ) {
-                    BoxWithConstraints(Modifier.fillMaxSize().clip(CutCornerShape(6.dp))) {
-                        val progressWidth = if (scanComplete) 1f else
-                            (scanStep / stages.size.toFloat()).coerceIn(0f, 1f)
-                        Box(
-                            Modifier.fillMaxWidth(progressWidth).fillMaxHeight()
-                                .clip(CutCornerShape(6.dp))
-                                .background(
-                                    Brush.horizontalGradient(listOf(
-                                        Color(0xFF780018), Color(0xFFE90035),
-                                        Color(0xFFFF1744), Color(0xFFFF5274),
-                                        Color(0xFFFFB0BE)
-                                    )),
-                                    CutCornerShape(6.dp)
-                                )
-                        ) {
-                            // The hot scan beam stays clipped inside the filled portion.
-                            BoxWithConstraints(Modifier.fillMaxSize()) {
-                                if (scanning || scanComplete) {
-                                    Box(
-                                        Modifier.align(Alignment.CenterStart)
-                                            .offset(x = (maxWidth * progressShimmer) - 52.dp)
-                                            .width(52.dp).fillMaxHeight()
-                                            .background(
-                                                Brush.horizontalGradient(listOf(
-                                                    Color.Transparent, Color.White.copy(alpha = .92f),
-                                                    Color(0xFFFFD6DE).copy(alpha = .65f), Color.Transparent
-                                                )),
-                                                RoundedCornerShape(50.dp)
-                                            )
+                Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.weight(1f).height(40.dp)
+                            .background(Color(0xFF21030A), CutCornerShape(9.dp))
+                            .border(2.5.dp, Color(0xFFFF3658), CutCornerShape(9.dp))
+                            .padding(4.dp).clip(CutCornerShape(5.dp))
+                    ) {
+                        BoxWithConstraints(Modifier.fillMaxSize().clip(CutCornerShape(5.dp))) {
+                            val progressWidth = if (scanComplete) 1f else
+                                (scanStep / stages.size.toFloat()).coerceIn(0f, 1f)
+                            Box(
+                                Modifier.fillMaxWidth(progressWidth).fillMaxHeight()
+                                    .background(
+                                        Brush.horizontalGradient(listOf(
+                                            Color(0xFF8A001D), Color(0xFFE90035),
+                                            Color(0xFFFF1744), Color(0xFFFF5274)
+                                        )), CutCornerShape(4.dp)
                                     )
+                            )
+                            Canvas(Modifier.fillMaxSize()) {
+                                // Diagonal hazard stripes across the scan rail.
+                                val stripe = Color(0xFFFFB5C2).copy(alpha = .32f)
+                                var x = -size.height
+                                while (x < size.width) {
+                                    drawLine(stripe, androidx.compose.ui.geometry.Offset(x, size.height),
+                                        androidx.compose.ui.geometry.Offset(x + size.height, 0f), 2.dp.toPx())
+                                    x += 15.dp.toPx()
+                                }
+                                for (tick in 1..19) {
+                                    val tx = size.width * tick / 20f
+                                    drawLine(Color.White.copy(alpha = .25f),
+                                        androidx.compose.ui.geometry.Offset(tx, size.height*.18f),
+                                        androidx.compose.ui.geometry.Offset(tx, size.height*.82f), 1.dp.toPx())
                                 }
                             }
-                        }
-                        // Fine cyber scan rails add depth without drawing outside the bar.
-                        Canvas(Modifier.fillMaxSize()) {
-                            val line = Color(0xFFFFB6C4).copy(alpha = .22f)
-                            drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height*.24f),
-                                androidx.compose.ui.geometry.Offset(size.width, size.height*.24f), 1.dp.toPx())
-                            drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height*.76f),
-                                androidx.compose.ui.geometry.Offset(size.width, size.height*.76f), 1.dp.toPx())
-                            // Small vertical HUD ticks make the scan rail read like a cyber scanner.
-                            for (tick in 1..23) {
-                                val x = size.width * tick / 24f
-                                val tickHeight = if (tick % 3 == 0) size.height * .58f else size.height * .30f
-                                drawLine(line.copy(alpha = if (tick % 3 == 0) .62f else .32f),
-                                    androidx.compose.ui.geometry.Offset(x, (size.height - tickHeight) / 2f),
-                                    androidx.compose.ui.geometry.Offset(x, (size.height + tickHeight) / 2f),
-                                    if (tick % 3 == 0) 1.3.dp.toPx() else .7.dp.toPx())
+                            if (scanning || scanComplete) {
+                                Box(
+                                    Modifier.align(Alignment.CenterStart)
+                                        .offset(x = (maxWidth * progressShimmer) - 28.dp)
+                                        .width(28.dp).fillMaxHeight()
+                                        .background(
+                                            Brush.horizontalGradient(listOf(
+                                                Color.Transparent, Color.White.copy(alpha = .95f),
+                                                Color(0xFFFFD6DE).copy(alpha = .70f), Color.Transparent
+                                            )), RoundedCornerShape(50.dp)
+                                        )
+                                )
                             }
                         }
+                    }
+                    Spacer(Modifier.width(7.dp))
+                    Box(
+                        Modifier.width(82.dp).height(48.dp)
+                            .background(Brush.verticalGradient(listOf(Color(0xFFFF263F), Color(0xFF650014))),
+                                CutCornerShape(13.dp))
+                            .border(2.dp, Color(0xFFFF7185), CutCornerShape(13.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "${if (scanComplete) 100 else (scanStep * 100 / stages.size)}%",
+                            color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black
+                        )
                     }
                 }
                 Text(
@@ -942,18 +990,42 @@ private fun SecurityCheckPage() {
                 }
                 Spacer(Modifier.height(10.dp))
                 Box(
-                    Modifier.fillMaxWidth()
-                        .border(2.dp, Color(0xFFFF3658).copy(alpha = lightningPulse), CutCornerShape(13.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF3A0714), Color(0xFF19050D))), CutCornerShape(13.dp))
+                    Modifier.fillMaxWidth().heightIn(min = 76.dp)
+                        .background(Brush.verticalGradient(listOf(Color(0xFF260008), Color(0xFF080308))),
+                            CutCornerShape(13.dp))
+                        .border(2.dp, Color(0xFFFF263F).copy(alpha = lightningPulse), CutCornerShape(13.dp))
                         .padding(horizontal = 10.dp, vertical = 9.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("⚠", color = Color(0xFFFF5268), fontSize = 25.sp, fontWeight = FontWeight.Black)
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val path = androidx.compose.ui.graphics.Path().apply {
+                                    moveTo(size.width*.5f, size.height*.08f)
+                                    lineTo(size.width*.94f, size.height*.88f)
+                                    lineTo(size.width*.06f, size.height*.88f)
+                                    close()
+                                }
+                                drawPath(path, Color(0xFFFF1744).copy(alpha=.18f))
+                                drawPath(path, Color(0xFFFF3C59), style=Stroke(2.8.dp.toPx()))
+                                drawLine(Color(0xFFFFB2BF),
+                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.30f),
+                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.59f),3.dp.toPx(),cap=StrokeCap.Round)
+                                drawCircle(Color(0xFFFFB2BF),2.dp.toPx(),
+                                    androidx.compose.ui.geometry.Offset(size.width*.5f,size.height*.73f))
+                            }
+                        }
+                        Spacer(Modifier.width(9.dp))
+                        Box(Modifier.width(2.dp).height(53.dp).background(Color(0xFFFF263F)))
                         Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("STAY ALERT", color = Color(0xFFFF657B), fontSize = 13.sp, fontWeight = FontWeight.Black)
-                            Text("Keep your device safe!", color = Color(0xFFFFC0CA), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text("For malware checks, use Google Play Protect.", color = Color(0xFFFFAEBB), fontSize = 9.sp, lineHeight = 12.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text("STAY ALERT", color = Color(0xFFFF344F), fontSize = 15.sp, fontWeight = FontWeight.Black)
+                            Text("Keep your device safe!", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("For malware checks, use Google Play Protect.", color = Color(0xFFD9DDE4), fontSize = 9.sp, lineHeight = 12.sp)
+                        }
+                        Spacer(Modifier.width(5.dp))
+                        Box(Modifier.size(38.dp).border(2.dp, Green, CutCornerShape(10.dp))
+                            .background(Color(0xFF042A20), CutCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                            Text("⬡", color = Green, fontSize = 27.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -966,13 +1038,13 @@ private fun SecurityCheckPage() {
                                 scanComplete = false
                                 wasCancelled = true
                             },
-                            modifier = Modifier.fillMaxWidth(.72f).height(48.dp)
-                                .border(1.8.dp, Color(0xFFFFA0B0), RoundedCornerShape(28.dp)),
+                            modifier = Modifier.fillMaxWidth(.78f).height(52.dp)
+                                .border(2.dp, Color(0xFFFF7185), CutCornerShape(15.dp)),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFB5092C),
                                 contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = CutCornerShape(15.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp)
                         ) {
@@ -1640,28 +1712,44 @@ private fun OtherTab(tab: String, open: (String) -> Unit) {
 
 @Composable
 private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
-    Row(
+    Column(
         Modifier.fillMaxWidth()
-            .background(Color.Black.copy(alpha = .18f))
-            .padding(horizontal = 4.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically
+            .background(Brush.verticalGradient(listOf(Color(0xFF02070B), Color(0xFF000000))))
+            .padding(horizontal = 4.dp, vertical = 5.dp)
     ) {
-        listOf("HOME", "INBOX", "EXPLORE", "COPILOT").forEachIndexed { index, item ->
-            val active = selected == item
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier.weight(1f).clickable { onSelect(item) }.padding(vertical = 2.dp)
-            ) {
-                Text(
-                    listOf("⌂", "✉", "🚀", "♧")[index],
-                    color = if (active) Green else Muted,
-                    fontSize = 21.sp,
-                    fontWeight = if (active) FontWeight.Black else FontWeight.Normal
-                )
-                Text(item, color = if (active) Green else Muted, fontSize = 8.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+        Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+            val y = size.height*.55f
+            drawLine(Color(0xFFFF1744).copy(alpha=.8f), androidx.compose.ui.geometry.Offset(0f,y),
+                androidx.compose.ui.geometry.Offset(size.width*.22f,y), 2.dp.toPx())
+            drawLine(Color(0xFF12D9F5).copy(alpha=.8f), androidx.compose.ui.geometry.Offset(size.width*.78f,y),
+                androidx.compose.ui.geometry.Offset(size.width,y), 2.dp.toPx())
+            drawLine(Color(0xFF16F58A).copy(alpha=.65f), androidx.compose.ui.geometry.Offset(size.width*.22f,y),
+                androidx.compose.ui.geometry.Offset(size.width*.78f,y), 1.dp.toPx())
+            for (x in listOf(.22f,.50f,.78f)) {
+                drawCircle(Color(0xFF12D9F5), 2.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width*x,y))
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf("HOME", "INBOX", "EXPLORE", "COPILOT").forEachIndexed { index, item ->
+                val active = selected == item
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier.weight(1f).clickable { onSelect(item) }.padding(vertical = 2.dp)
+                ) {
+                    Text(
+                        listOf("⌂", "✉", "🚀", "♧")[index],
+                        color = if (active) Green else Color(0xFFD7E8F4),
+                        fontSize = 23.sp,
+                        fontWeight = if (active) FontWeight.Black else FontWeight.Normal
+                    )
+                    Text(item, color = if (active) Green else Color(0xFFD7E8F4), fontSize = 9.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                }
             }
         }
     }
