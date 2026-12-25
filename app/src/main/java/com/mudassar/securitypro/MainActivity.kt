@@ -463,7 +463,7 @@ private fun CyberHero(title: String, subtitle: String, symbol: String, tint: Col
         .border(1.6.dp, tint.copy(alpha = pulse), RoundedCornerShape(18.dp))
         .background(Brush.verticalGradient(listOf(tint.copy(alpha = .20f), Color(0xFF06151D), Color(0xFF02090D))), RoundedCornerShape(18.dp))
         .padding(vertical = 13.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(142.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val mid = size.height*.5f
                 for (side in listOf(-1f,1f)) {
@@ -700,13 +700,13 @@ private fun SecurityCheckPage() {
     val statusTint = if (warningCount == 0) Green else Amber
 
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Column(
                 Modifier.fillMaxWidth()
-                    .border(1.4.dp, Color(0xFFFF3154).copy(alpha = lightningPulse * .78f), CutCornerShape(16.dp))
                     .background(
                         Brush.verticalGradient(listOf(Color(0xFF260B15), Color(0xFF090E17), Color.Black)),
                         RoundedCornerShape(18.dp)
@@ -828,7 +828,7 @@ private fun SecurityCheckPage() {
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth().height(34.dp)
+                    Modifier.fillMaxWidth().height(42.dp)
                         .background(Color(0xFF24040C), CutCornerShape(9.dp))
                         .border(2.4.dp, Color(0xFFFF7185), CutCornerShape(9.dp))
                         .padding(4.dp)
@@ -851,11 +851,11 @@ private fun SecurityCheckPage() {
                         ) {
                             // The hot scan beam stays clipped inside the filled portion.
                             BoxWithConstraints(Modifier.fillMaxSize()) {
-                                if (scanning) {
+                                if (scanning || scanComplete) {
                                     Box(
                                         Modifier.align(Alignment.CenterStart)
-                                            .offset(x = (maxWidth * progressShimmer) - 38.dp)
-                                            .width(38.dp).fillMaxHeight()
+                                            .offset(x = (maxWidth * progressShimmer) - 52.dp)
+                                            .width(52.dp).fillMaxHeight()
                                             .background(
                                                 Brush.horizontalGradient(listOf(
                                                     Color.Transparent, Color.White.copy(alpha = .92f),
@@ -931,7 +931,7 @@ private fun SecurityCheckPage() {
                             fontSize = 10.5.sp, lineHeight = 13.sp)
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(10.dp))
                 Box(
                     Modifier.fillMaxWidth()
                         .border(2.dp, Color(0xFFFF3658).copy(alpha = lightningPulse), CutCornerShape(13.dp))
@@ -948,7 +948,7 @@ private fun SecurityCheckPage() {
                         }
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(10.dp))
                 if (scanning) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Button(
@@ -957,24 +957,24 @@ private fun SecurityCheckPage() {
                                 scanComplete = false
                                 wasCancelled = true
                             },
-                            modifier = Modifier.fillMaxWidth(.72f).height(44.dp)
-                                .border(1.6.dp, Color(0xFFFFA0B0), CutCornerShape(12.dp)),
+                            modifier = Modifier.fillMaxWidth(.72f).height(48.dp)
+                                .border(1.8.dp, Color(0xFFFFA0B0), RoundedCornerShape(28.dp)),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFB5092C),
                                 contentColor = Color.White
                             ),
-                            shape = CutCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            shape = RoundedCornerShape(28.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp)
                         ) {
-                            Text("■  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 11.sp, maxLines = 1)
+                            Text("▣  CANCEL SCAN", fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1)
                         }
                     }
                 } else if (scanComplete) {
                     Button(
                         onClick = { openGooglePlayProtect(context) },
-                        modifier = Modifier.fillMaxWidth().height(34.dp)
-                            .border(1.3.dp, Green, RoundedCornerShape(20.dp)),
+                        modifier = Modifier.fillMaxWidth().height(44.dp)
+                            .border(1.5.dp, Green, RoundedCornerShape(24.dp)),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF063A2B),
                             contentColor = Green
@@ -984,17 +984,17 @@ private fun SecurityCheckPage() {
                     ) {
                         Text("OPEN GOOGLE PLAY PROTECT", fontWeight = FontWeight.Black, fontSize = 10.sp)
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(9.dp))
                     Button(
                         onClick = { scanning = true },
-                        modifier = Modifier.fillMaxWidth().height(35.dp)
-                            .border(1.3.dp, Cyan, RoundedCornerShape(11.dp)),
+                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                            .border(1.5.dp, Cyan, RoundedCornerShape(24.dp)),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF062B3C),
                             contentColor = Cyan
                         ),
-                        shape = RoundedCornerShape(11.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        shape = RoundedCornerShape(24.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
                     ) {
                         Text(
                             "↻  RUN SECURITY CHECK AGAIN",
