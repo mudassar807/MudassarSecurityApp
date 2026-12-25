@@ -1,2 +1,2 @@
-Build request: retry after fixing unresolved CyberEmblem composable.
-Source commit: 563c3cb40b60a54128f6548c6f189a00dfec732a
+Build request: neon mockup layout refinement and scroll fixes.
+Source commit: 8c4a4df0554423a1447eb1559f92e6aaa8ea42d7
