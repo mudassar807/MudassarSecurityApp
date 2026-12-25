@@ -62,3 +62,8 @@ Build trigger 2026-12-25.
 Cancel Scan refinement: centered compact red neon pill matching reference image; retained functional cancel action.
 Source commit: 610ddceb7972b8c8d0d04e52c438f702980bf1ee
 Build trigger 2026-12-25.
+
+
+Final visual cleanup: remove outer red scan bezel and bottom navigation frame; keep four reference-style icon labels without boxes. Restore complete source and compact centered cancel control.
+Source commit: 071e55c7c6e8263bad119c24411ac1e7572e4e98
+Build trigger 2026-12-25.
