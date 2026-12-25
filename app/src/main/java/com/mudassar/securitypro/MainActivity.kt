@@ -700,8 +700,8 @@ private fun SecurityCheckPage() {
     val statusTint = if (warningCount == 0) Green else Amber
 
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        contentPadding = PaddingValues(bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         item {
             Column(
@@ -714,7 +714,7 @@ private fun SecurityCheckPage() {
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.dp.toPx()
                         val cx = size.width / 2f
@@ -851,18 +851,20 @@ private fun SecurityCheckPage() {
                         ) {
                             // The hot scan beam stays clipped inside the filled portion.
                             BoxWithConstraints(Modifier.fillMaxSize()) {
-                                Box(
-                                    Modifier.align(Alignment.CenterStart)
-                                        .offset(x = (maxWidth * progressShimmer) - 38.dp)
-                                        .width(38.dp).fillMaxHeight()
-                                        .background(
-                                            Brush.horizontalGradient(listOf(
-                                                Color.Transparent, Color.White.copy(alpha = .92f),
-                                                Color(0xFFFFD6DE).copy(alpha = .65f), Color.Transparent
-                                            )),
-                                            RoundedCornerShape(50.dp)
-                                        )
-                                )
+                                if (scanning) {
+                                    Box(
+                                        Modifier.align(Alignment.CenterStart)
+                                            .offset(x = (maxWidth * progressShimmer) - 38.dp)
+                                            .width(38.dp).fillMaxHeight()
+                                            .background(
+                                                Brush.horizontalGradient(listOf(
+                                                    Color.Transparent, Color.White.copy(alpha = .92f),
+                                                    Color(0xFFFFD6DE).copy(alpha = .65f), Color.Transparent
+                                                )),
+                                                RoundedCornerShape(50.dp)
+                                            )
+                                    )
+                                }
                             }
                         }
                         // Fine cyber scan rails add depth without drawing outside the bar.
