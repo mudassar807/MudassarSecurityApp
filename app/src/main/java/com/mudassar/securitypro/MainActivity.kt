@@ -249,16 +249,107 @@ private fun ActionButton(label: String, onClick: () -> Unit) {
         shape = RoundedCornerShape(15.dp)) { Text(label, fontWeight = FontWeight.ExtraBold) }
 }
 @Composable
+private fun CyberHero(title: String, subtitle: String, symbol: String, tint: Color) {
+    val pulse by rememberInfiniteTransition(label = "cyberHero").animateFloat(
+        initialValue = .45f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "heroPulse"
+    )
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        .border(1.6.dp, tint.copy(alpha = pulse), RoundedCornerShape(18.dp))
+        .background(Brush.verticalGradient(listOf(tint.copy(alpha = .19f), Color(0xFF06151D), Color(0xFF02090D))), RoundedCornerShape(18.dp))
+        .padding(vertical = 13.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(tint.copy(alpha = .22f), style = Stroke(2.dp.toPx()))
+                drawCircle(tint.copy(alpha = .48f), radius = size.minDimension * .38f, style = Stroke(1.dp.toPx()))
+                drawArc(tint, -85f, 275f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            }
+            Text(symbol, color = tint, fontSize = 45.sp, fontWeight = FontWeight.Black)
+        }
+        Text(title, color = tint, fontSize = 17.sp, fontWeight = FontWeight.Black)
+        Text(subtitle, color = Color(0xFFE4F3F7), fontSize = 11.sp)
+    }
+}
+@Composable
+private fun NeonProgress(label: String, progress: Float, tint: Color, detail: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        .border(1.dp, tint.copy(alpha = .65f), RoundedCornerShape(13.dp))
+        .background(tint.copy(alpha = .08f), RoundedCornerShape(13.dp)).padding(12.dp)) {
+        Text(label, color = tint, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFF180E18), RoundedCornerShape(8.dp))) {
+            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
+                .background(Brush.horizontalGradient(listOf(tint.copy(alpha = .65f), tint)), RoundedCornerShape(8.dp)))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(detail, color = Color.White, fontSize = 10.sp)
+    }
+}
+@Composable
+private fun MetricCard(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
+    Column(modifier.border(1.dp, tint.copy(alpha = .75f), RoundedCornerShape(12.dp))
+        .background(tint.copy(alpha = .08f), RoundedCornerShape(12.dp)).padding(vertical = 12.dp, horizontal = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = tint, fontSize = 16.sp, fontWeight = FontWeight.Black)
+    }
+}
+@Composable
+private fun DeviceHealthGraph() {
+    val phase by rememberInfiniteTransition(label = "healthGraph").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "graphPhase"
+    )
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        .border(1.dp, Green.copy(alpha = .65f), RoundedCornerShape(13.dp))
+        .background(Color(0xFF04150E), RoundedCornerShape(13.dp)).padding(9.dp)) {
+        Text("DEVICE METRICS VISUAL", color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Canvas(Modifier.fillMaxWidth().height(68.dp)) {
+            val points = 24
+            val path = androidx.compose.ui.graphics.Path()
+            for (i in 0 until points) {
+                val x = size.width * i / (points - 1)
+                val wave = ((i * 37 % 19) / 19f)
+                val y = size.height * (.25f + wave * .55f + if (i / 4f < phase * 6) .04f else 0f)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, Green, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            for (i in 1..3) drawLine(Green.copy(alpha = .14f), androidx.compose.ui.geometry.Offset(0f, size.height*i/4),
+                androidx.compose.ui.geometry.Offset(size.width, size.height*i/4), 1.dp.toPx())
+        }
+    }
+}
+
+@Composable
 private fun SecurityCheckPage() {
     val context = LocalContext.current
-    val km = context.getSystemService(KeyguardManager::class.java)
-    val locked = km.isDeviceSecure
+    val locked = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
     val patch = Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported by device" }
-    LazyColumn {
-        item { SectionCard("Device lock", if (locked) "A secure screen lock is configured." else "No secure screen lock is configured. Set a PIN, password or pattern.", if (locked) Green else Amber) }
-        item { SectionCard("Android version", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}") }
-        item { SectionCard("Security patch", patch, if (patch == "Not reported by device") Amber else Green) }
-        item { SectionCard("Malware protection", "This app can inspect user-selected files locally and review declared dangerous permissions for visible apps. It is not a full antivirus engine. Use Google Play Protect for Google's malware checks.", Amber) }
+    val pulse by rememberInfiniteTransition(label = "securityScan").animateFloat(
+        initialValue = .35f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "scanPulse"
+    )
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { CyberHero("SECURITY CHECK", "Reviewing local device security", "🛡", Red) }
+        item {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                .border(1.4.dp, Red.copy(alpha = pulse), RoundedCornerShape(14.dp))
+                .background(Red.copy(alpha = .10f), RoundedCornerShape(14.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(if (locked) "✓" else "!", color = if (locked) Green else Amber, fontSize = 25.sp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(if (locked) "DEVICE LOCK ENABLED" else "DEVICE LOCK NEEDS ATTENTION",
+                        color = if (locked) Green else Amber, fontWeight = FontWeight.ExtraBold)
+                    Text(if (locked) "A secure screen lock is configured." else "Set a PIN, password or pattern in Android settings.",
+                        color = Color.White, fontSize = 12.sp)
+                }
+            }
+        }
+        item { NeonProgress("LOCAL CHECKS", 1f, Red, "Device lock and system details reviewed") }
+        item { SectionCard("ANDROID VERSION", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Cyan) }
+        item { SectionCard("SECURITY PATCH", patch, Green) }
+        item { SectionCard("MALWARE PROTECTION", "This app can inspect user-selected files locally and review declared dangerous permissions for visible apps. It is not a full antivirus engine. Use Google Play Protect for malware checks.", Amber) }
         item { ActionButton("OPEN ANDROID SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
     }
 }
@@ -328,25 +419,29 @@ private fun LinkCheckerPage() {
     val clipboardManager = LocalClipboardManager.current
     var text by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<List<LinkFinding>>(emptyList()) }
-    Column {
-        Text("Paste a URL or suspicious message. Analysis stays on this device.", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxWidth()) {
+        CyberHero("LINK CHECKER", "Inspect suspicious links and messages", "↗", Cyan)
+        Text("PASTE A URL OR SUSPICIOUS MESSAGE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Analysis stays on this device.", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(9.dp))
         OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(),
             minLines = 3, label = { Text("URL or message") }, colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Cyan, focusedLabelColor = Cyan, cursorColor = Green,
                 unfocusedBorderColor = Muted, focusedTextColor = Color.White, unfocusedTextColor = Color.White))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                text = clipboardManager.getText()?.text.orEmpty()
-            }, modifier = Modifier.weight(1f)) { Text("PASTE", color = Cyan) }
+            OutlinedButton(onClick = { text = clipboardManager.getText()?.text.orEmpty() },
+                modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Text("PASTE") }
             OutlinedButton(onClick = { text = ""; result = emptyList() },
-                modifier = Modifier.weight(1f)) { Text("CLEAR", color = Muted) }
+                modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Muted)) { Text("CLEAR") }
         }
         ActionButton("ANALYZE LINK") { result = inspectLink(text) }
         if (result.isNotEmpty()) {
-            result.forEach { finding -> SectionCard(finding.title, finding.detail, if (finding.risky) Amber else Green) }
+            val risky = result.any { it.risky }
+            NeonProgress(if (risky) "REVIEW WARNINGS" else "LOCAL PATTERN CHECK", 1f, if (risky) Red else Cyan,
+                if (risky) "Potential warning patterns found" else "No obvious warning pattern found")
+            result.forEach { finding -> SectionCard(finding.title, finding.detail, if (finding.risky) Red else Green) }
         }
-        SectionCard("Important limitation", "This offline check looks for common suspicious URL patterns only. It does not query a live threat-intelligence database or guarantee safety.", Red)
+        SectionCard("IMPORTANT LIMITATION", "This offline check looks for common suspicious URL patterns only. It does not query a live threat-intelligence database or guarantee safety.", Amber)
     }
 }
 
@@ -586,19 +681,28 @@ private fun DashboardPage() {
     val context = LocalContext.current
     val km = context.getSystemService(KeyguardManager::class.java)
     val metrics = remember { readDeviceMetrics(context) }
-    SectionCard("Device status", if (km.isDeviceSecure) "Secure screen lock is enabled" else "No secure screen lock is configured",
-        if (km.isDeviceSecure) Green else Amber)
-    SectionCard("Battery", "${metrics.batteryPercent}%${if (metrics.charging) " • Charging" else ""}")
-    SectionCard("Storage", "${metrics.storageUsedPercent}% used • ${metrics.storageFree} available")
-    SectionCard("Memory (RAM)", "${metrics.ramUsedPercent}% currently used")
-    SectionCard("Network connection", metrics.network)
-    SectionCard("Android", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}")
-    SectionCard("Security patch", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" })
-    SectionCard("Threat monitoring", "This dashboard reports device metrics and local settings only. It does not monitor network traffic or detect threats in real time.", Amber)
-    ActionButton("OPEN GOOGLE PLAY PROTECT") {
-        val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
-        if (intent != null) context.startActivity(intent)
-        else context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+    val health = if (km.isDeviceSecure) 100 else 65
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { CyberHero("SECURITY DASHBOARD", "Live device status • local information only", "⬡", Green) }
+        item { SectionCard("DEVICE STATUS: ${if (km.isDeviceSecure) "SECURE" else "CHECK LOCK"}",
+            if (km.isDeviceSecure) "A secure screen lock is enabled." else "A secure screen lock is not configured.", if (km.isDeviceSecure) Green else Amber) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                MetricCard("BATTERY", "${metrics.batteryPercent}%", Green, Modifier.weight(1f))
+                MetricCard("STORAGE", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
+                MetricCard("RAM", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
+            }
+        }
+        item { SectionCard("NETWORK", metrics.network, Cyan) }
+        item { DeviceHealthGraph() }
+        item { NeonProgress("SYSTEM HEALTH • LOCK STATUS INDICATOR", health / 100f, Green, "Based only on secure screen-lock configuration; not an antivirus score.") }
+        item { SectionCard("ANDROID", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}") }
+        item { SectionCard("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" }) }
+        item { SectionCard("THREAT MONITORING", "This dashboard reports device metrics and local settings only. It does not monitor network traffic or detect threats in real time.", Amber) }
+        item { ActionButton("OPEN GOOGLE PLAY PROTECT") {
+            val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
+            if (intent != null) context.startActivity(intent) else context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+        } }
     }
 }
 
@@ -614,11 +718,14 @@ private fun DeviceInfoPage() {
 
 @Composable
 private fun PrivacyPage() {
-    SectionCard("OTP protection", "Never share a one-time password with callers, messages, support agents or anyone claiming to verify your account.", Amber)
-    SectionCard("Passwords and PINs", "Use a unique password for each important account. Never send your PIN, password or recovery code in chat.")
-    SectionCard("Screen privacy", "Hide sensitive notification previews on the lock screen and review app access regularly.")
-    SectionCard("Clipboard safety", "Avoid copying OTPs and passwords into unknown apps. Clear sensitive copied text when finished.")
-    SectionCard("Scam warning", "Banks and legitimate support teams should not ask you to read out an OTP to them.")
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { CyberHero("PRIVACY & OTP", "Protect private messages and account access", "◉", Amber) }
+        item { SectionCard("OTP PROTECTION", "Never share a one-time password with callers, messages, support agents or anyone claiming to verify your account.", Amber) }
+        item { SectionCard("PASSWORDS AND PINS", "Use a unique password for each important account. Never send your PIN, password or recovery code in chat.", Cyan) }
+        item { SectionCard("SCREEN PRIVACY", "Hide sensitive notification previews on the lock screen and review app access regularly.", Cyan) }
+        item { SectionCard("CLIPBOARD SAFETY", "Avoid copying OTPs and passwords into unknown apps. Clear sensitive copied text when finished.", Cyan) }
+        item { SectionCard("SCAM WARNING", "Banks and legitimate support teams should not ask you to read out an OTP to them.", Red) }
+    }
 }
 
 @Composable
