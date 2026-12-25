@@ -39,3 +39,7 @@ Source commit: 8028133828b228941cd2e9e7948774c28f44a57a
 Security Check polish: add circular neon completion ticks and layered pulsing red lightning/shield glow.
 Source commit: b877b0125d0ad6f719e47f80f3cc7ce1c3f447c2
 Build trigger 2026-12-25.
+
+Build fix: restore @Composable annotation to SecurityCheckPage and remove it from non-composable Play Protect launcher.
+Source commit: ffbb1b60493db3535a7757055bc708ade7e2ffa0
+Build trigger 2026-12-25.
