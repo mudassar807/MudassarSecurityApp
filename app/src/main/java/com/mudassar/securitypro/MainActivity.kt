@@ -142,29 +142,31 @@ private fun SecurityHero() {
         val km = context.getSystemService(KeyguardManager::class.java)
         km.isDeviceSecure
     }
-    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(168.dp)
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 148.dp).padding(vertical = 2.dp)
         .border(1.dp, Green.copy(alpha = .65f), RoundedCornerShape(22.dp))
         .background(Panel, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("⬡", color = Green, fontSize = 58.sp, fontWeight = FontWeight.Black)
+            Text("⬡", color = Green, fontSize = 46.sp, fontWeight = FontWeight.Black)
             Text("DEVICE SECURITY STATUS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Text(if (secure) "SCREEN LOCK ENABLED" else "SCREEN LOCK NOT SET",
-                color = if (secure) Green else Amber, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                color = if (secure) Green else Amber, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 2)
             Text("Based on Android device-lock setting • Not a malware scan",
-                color = Muted, fontSize = 9.sp)
+                color = Muted, fontSize = 8.sp, maxLines = 2)
         }
     }
 }
 
 @Composable
 private fun ModuleTile(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.height(116.dp).border(1.5.dp, module.color, RoundedCornerShape(15.dp))
+    Column(modifier.heightIn(min = 126.dp).border(1.5.dp, module.color, RoundedCornerShape(15.dp))
         .background(Panel, RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(9.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(module.symbol, color = module.color, fontSize = 25.sp, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(5.dp))
-        Text(module.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text(module.subtitle, color = Muted, fontSize = 9.sp)
+        Text(module.title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            maxLines = 2, lineHeight = 14.sp)
+        Text(module.subtitle, color = Muted, fontSize = 8.sp, maxLines = 2, lineHeight = 11.sp)
     }
 }
 
