@@ -551,19 +551,6 @@ private fun SecurityCheckPage() {
     ) == 1
     val automaticTime = Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME, 0) == 1
 
-    val encryptionStatus = runCatching {
-        val policy = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
-        policy.getStorageEncryptionStatus()
-    }.getOrDefault(android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_UNSUPPORTED)
-    val encryptionActive = encryptionStatus == android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE
-    val encryptionLabel = when (encryptionStatus) {
-        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE -> "Active"
-        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVATING -> "Activating"
-        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_INACTIVE -> "Inactive"
-        android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_UNSUPPORTED -> "Not reported by Android"
-        else -> "Unknown"
-    }
-
     val patch = Build.VERSION.SECURITY_PATCH
     val patchTime = runCatching {
         java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(patch)?.time
@@ -595,16 +582,17 @@ private fun SecurityCheckPage() {
         ),
         SecurityFinding(
             "DEVICE ENCRYPTION",
-            if (encryptionActive) "PASS" else "CHECK",
-            "Android encryption status: $encryptionLabel.",
-            if (encryptionActive) "Keep your screen lock enabled." else "Check encryption and security options in your phone's Android settings. This app cannot change encryption.",
-            encryptionActive
+            "INFO",
+            "This app cannot independently verify the live encryption state on this Android device.",
+            "Review Security or Privacy settings on your phone, or check the device manufacturer's security documentation. This app cannot enable or change encryption.",
+            true,
+            informational = true
         ),
         SecurityFinding(
             "SECURITY PATCH",
             if (patchOld) "ATTENTION" else "PASS",
-            patchLabel,
-            if (patchOld) "Open System update and install any available Android security update. Update availability depends on your phone maker and carrier." else "Keep automatic system updates enabled.",
+            if (patchOld) "$patchLabel. This app cannot confirm whether a newer update is available for your exact model." else patchLabel,
+            if (patchOld) "Open System update and check for an update from your phone maker or carrier. Install it if one is offered; availability is model- and region-dependent." else "Keep automatic system updates enabled.",
             !patchOld
         ),
         SecurityFinding(
@@ -689,7 +677,11 @@ private fun SecurityCheckPage() {
             context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS))
         } }
         item { ActionButton("CHECK SYSTEM UPDATE") {
-            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+            try {
+                context.startActivity(Intent(Settings.ACTION_SYSTEM_UPDATE_SETTINGS))
+            } catch (_: Exception) {
+                context.startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
         } }
         item {
             SectionCard(
