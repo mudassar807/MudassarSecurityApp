@@ -47,3 +47,6 @@ Build trigger 2026-12-25.
 Security Check visual fix: draw true circular checkmarks with Canvas; compact single-line rerun button.
 Source commit: 96058ede758d88c890d95a24f47f6b65fc3cac6a
 Build trigger 2026-12-25.
+
+Security Check compact UI polish: reduce red scan panel height, compact checklist, alert and action controls; strengthen animated neon border and shield. Source commit: 82e86fd229d1af66f6dc005f366274dff8214fd5
+Build trigger 2026-12-25.
