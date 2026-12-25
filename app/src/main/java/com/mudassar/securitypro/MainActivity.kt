@@ -35,6 +35,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -330,7 +331,7 @@ private fun inspectLink(raw: String): List<LinkFinding> {
 
 @Composable
 private fun LinkCheckerPage() {
-    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     var text by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<List<LinkFinding>>(emptyList()) }
     Column {
@@ -342,9 +343,7 @@ private fun LinkCheckerPage() {
                 unfocusedBorderColor = Muted, focusedTextColor = Color.White, unfocusedTextColor = Color.White))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
-                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                val clip = clipboard?.primaryClip
-                if (clip != null && clip.itemCount > 0) text = clip.getItemAt(0).coerceToText(context).toString()
+                text = clipboardManager.getText()?.text.orEmpty()
             }, modifier = Modifier.weight(1f)) { Text("PASTE", color = Cyan) }
             OutlinedButton(onClick = { text = ""; result = emptyList() },
                 modifier = Modifier.weight(1f)) { Text("CLEAR", color = Muted) }
