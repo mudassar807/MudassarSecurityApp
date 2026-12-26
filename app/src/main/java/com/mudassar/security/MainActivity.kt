@@ -144,14 +144,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             background = panel(Cyber.green, 22f)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        hero.addView(text("♛  MUDASSAR SECURITY PRO", 19f, Cyber.gold, true).apply { gravity = Gravity.CENTER })
-        hero.addView(text("CYBER DEFENSE CENTER", 12f, Cyber.white, true).apply { gravity = Gravity.CENTER })
-        hero.addView(ShieldView(this), LinearLayout.LayoutParams(-1, dp(190)))
-        hero.addView(text("LOCAL DEVICE STATUS", 17f, Cyber.green, true).apply { gravity = Gravity.CENTER })
-        hero.addView(text("No fake protection score • No false antivirus claim", 11f, Cyber.muted).apply { gravity = Gravity.CENTER })
-        content.addView(hero, LinearLayout.LayoutParams(-1, dp(330)))
+        hero.addView(text("MUDASSAR SECURITY PRO", 19f, Cyber.gold, true).apply { gravity = Gravity.CENTER })
+        hero.addView(text("CYBER DEFENSE CENTER  •  STAY ALERT", 11f, Cyber.white, true).apply { gravity = Gravity.CENTER })
+        hero.addView(ShieldView(this), LinearLayout.LayoutParams(-1, dp(132)))
+        hero.addView(text("LOCAL SECURITY CHECKS", 15f, Cyber.green, true).apply { gravity = Gravity.CENTER })
+        hero.addView(text("Real device settings • No invented protection score", 10f, Cyber.muted).apply { gravity = Gravity.CENTER })
+        content.addView(hero, LinearLayout.LayoutParams(-1, dp(220)))
         addSpace(content, 14)
         content.addView(text("LIVE NETWORK & TELEMETRY WAVE", 13f, Cyber.cyan, true))
         addSpace(content, 6)
@@ -211,13 +211,90 @@ class MainActivity : Activity() {
     }
 
     private fun securityCheck() {
-        heading("SECURITY CHECK", "Reviewing security settings available to this app", Cyber.green)
-        heroPanel("SECURITY CHECK", "CYBER DEFENSE SYSTEM", Cyber.red, "⚠")
-        val checks = getSecurityChecks()
-        checks.forEach { (name, ok) -> statusRow(name, ok) }
+        heading("SECURITY CHECK", "Local device settings review • no full malware scan", Cyber.red)
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel(Cyber.red, 22f)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        hero.addView(text("⚠", 58f, Cyber.red, true).apply { gravity = Gravity.CENTER })
+        hero.addView(text("SCANNING FOR SECURITY RISKS", 17f, Cyber.red, true).apply { gravity = Gravity.CENTER })
+        hero.addView(text("Checking Android settings available to this app", 11f, Cyber.white).apply { gravity = Gravity.CENTER })
+        content.addView(hero, LinearLayout.LayoutParams(-1, dp(158)))
         addSpace(content, 12)
-        val run = Button(this).apply { text = "RUN CHECK AGAIN"; setTextColor(Color.WHITE); background = panel(Cyber.red); setOnClickListener { showPage("SCAN") } }
-        content.addView(run, LinearLayout.LayoutParams(-1, dp(52)))
+        val progressLabel = text("Preparing local checks…", 13f, Cyber.white, true)
+        content.addView(progressLabel)
+        addSpace(content, 6)
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(Cyber.red)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 25, 35))
+        }
+        content.addView(progress, LinearLayout.LayoutParams(-1, dp(12)))
+        addSpace(content, 10)
+        val checksBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(checksBox)
+        val alert = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel(Cyber.red, 13f)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        alert.addView(text("⚠  STAY ALERT", 15f, Cyber.red, true))
+        alert.addView(text("Never share OTP, PIN or passwords. This check does not scan every installed app.", 12f, Cyber.white))
+        addSpace(content, 10)
+        content.addView(alert)
+        addSpace(content, 10)
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val cancel = Button(this).apply {
+            text = "CANCEL"
+            setTextColor(Color.WHITE)
+            background = panel(Cyber.muted)
+        }
+        val again = Button(this).apply {
+            text = "RUN CHECK AGAIN"
+            setTextColor(Color.WHITE)
+            background = panel(Cyber.red)
+            isEnabled = false
+        }
+        controls.addView(cancel, LinearLayout.LayoutParams(0, dp(50), 1f).apply { rightMargin = dp(6) })
+        controls.addView(again, LinearLayout.LayoutParams(0, dp(50), 1f).apply { leftMargin = dp(6) })
+        content.addView(controls)
+        var value = 0
+        var cancelled = false
+        val ticker = object : Runnable {
+            override fun run() {
+                if (cancelled) return
+                value = (value + 10).coerceAtMost(100)
+                progress.progress = value
+                progressLabel.text = if (value < 100) "Checking device settings…  $value%" else "Local checks completed"
+                if (value < 100) {
+                    progress.postDelayed(this, 140)
+                } else {
+                    checksBox.removeAllViews()
+                    getSecurityChecks().forEach { (name, ok) ->
+                        val row = text((if (ok) "✓  " else "⚠  ") + name,
+                            13f, if (ok) Cyber.green else Cyber.amber, true)
+                        row.setPadding(dp(10), dp(7), dp(8), dp(7))
+                        checksBox.addView(row)
+                    }
+                    again.isEnabled = true
+                    again.alpha = 1f
+                }
+            }
+        }
+        again.alpha = .45f
+        cancel.setOnClickListener {
+            cancelled = true
+            progress.removeCallbacks(ticker)
+            progressLabel.text = "Check cancelled by user"
+            cancel.isEnabled = false
+            again.isEnabled = true
+            again.alpha = 1f
+        }
+        again.setOnClickListener { showPage("SCAN") }
+        progress.postDelayed(ticker, 180)
     }
 
     private fun getSecurityChecks(): List<Pair<String, Boolean>> {
