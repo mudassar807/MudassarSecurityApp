@@ -6,7 +6,7 @@
 [app]
 
 # (str) Title of your applicationn
-title = MUDASSAR SECURITY PRO 4.0
+title = MUDASSAR SECURITY PRO
 # (str) Package name
 package.name = mudassarsecurity
 
@@ -33,7 +33,7 @@ source.include_exts = py,png,jpg,kv,atlas
 #source.exclude_patterns = license,images/*/*.jpg
 
 # (str) Application versioning (method 1)
-version = 0.1
+version = 5.1.0
 
 # (str) Application versioning (method 2)
 # version.regex = __version__ = ['"](.*)['"]
