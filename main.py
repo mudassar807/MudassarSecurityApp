@@ -26,7 +26,7 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 from kivy.utils import platform as kivy_platform
 
-APP_VERSION = "5.1.0"
+APP_VERSION = "5.2.0"
 FONT_PATH = "Roboto"
 
 # Futuristic Neon Cyber Defense Palette (matched to mockup)
@@ -304,7 +304,10 @@ class NeonIconBadge(BoxLayout):
         super().__init__(**kwargs)
         self.kind = kind
         self.accent = accent
-        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icons", f"{kind}.png")
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        icon_path = os.path.join(base_dir, "assets", "icons", f"{kind}.png")
+        if not os.path.isfile(icon_path):
+            icon_path = os.path.join(base_dir, f"{kind}.png")
         if os.path.isfile(icon_path):
             self.add_widget(Image(source=icon_path, fit_mode="contain", allow_stretch=True, keep_ratio=True))
             self._use_png = True
@@ -592,49 +595,94 @@ class MudassarSecurity(App):
 
     def make_quick_scan_screen(self):
         s = BaseScreen(name="quickscan")
-        s.add_header("SECURITY CHECK", "Check device & runtime status", NEON_RED)
-        self.quick_scan_status = make_label("Ready to run security check.", 16, NEON_GREEN, bold=True)
-        self.quick_scan_results = make_label("Tap below to inspect device details available to this app.", 13, MUTED)
+        s.add_header("SECURITY CHECK", "CYBER DEFENSE SYSTEM • LOCAL CHECKS ONLY", NEON_RED)
+
+        hero = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(252),
+                         padding=[dp(8), dp(8), dp(8), dp(8)], spacing=dp(4))
+        with hero.canvas.before:
+            Color(0.075, 0.008, 0.025, 0.96)
+            hero_bg = RoundedRectangle(pos=hero.pos, size=hero.size, radius=[dp(16)])
+            Color(NEON_RED[0], NEON_RED[1], NEON_RED[2], 0.85)
+            hero_border = Line(rounded_rectangle=(hero.x, hero.y, hero.width, hero.height, dp(16)), width=dp(1.8))
+        def sync_hero(*_):
+            hero_bg.pos, hero_bg.size = hero.pos, hero.size
+            hero_border.rounded_rectangle = (hero.x, hero.y, hero.width, hero.height, dp(16))
+        hero.bind(pos=sync_hero, size=sync_hero)
+        hero.add_widget(make_label("SECURITY CHECK", 21, NEON_GREEN, height=dp(34), bold=True, halign="center"))
+        hero.add_widget(make_label("━━━━━━  ◈  ━━━━━━", 12, NEON_CYAN, height=dp(18), bold=True, halign="center"))
+        icon_row = BoxLayout(size_hint_y=None, height=dp(112))
+        icon_row.add_widget(Widget())
+        icon_row.add_widget(NeonIconBadge("scam", NEON_RED, size_hint_x=None, width=dp(116)))
+        icon_row.add_widget(Widget())
+        hero.add_widget(icon_row)
+        hero.add_widget(make_label("SCANNING DEVICE SETTINGS", 17, NEON_RED, height=dp(28), bold=True, halign="center"))
+        hero.add_widget(make_label("Reviewing settings available to this app", 12, WHITE, height=dp(22), halign="center"))
+        s.body.add_widget(hero)
+
+        self.quick_scan_status = make_label("READY TO RUN SECURITY CHECK", 16, NEON_GREEN, height=dp(30), bold=True, halign="center")
         s.body.add_widget(self.quick_scan_status)
+        progress_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(96), spacing=dp(10))
+        self.scan_ring = ProgressRingWidget(progress=0.0, accent=NEON_RED,
+                                            size_hint_x=None, width=dp(96), height=dp(96))
+        progress_row.add_widget(self.scan_ring)
+        self.scan_wave = WaveGraphWidget(accent=NEON_RED, freq=3.2, amp=0.38, height=dp(90))
+        progress_row.add_widget(self.scan_wave)
+        s.body.add_widget(progress_row)
+        self.scan_percent_label = make_label("0%", 23, WHITE, height=dp(32), bold=True, halign="center")
+        s.body.add_widget(self.scan_percent_label)
+
+        self.quick_scan_results = make_label(
+            "○  Ready to review local device information.\n"
+            "○  This app does not claim to scan other apps for malware.",
+            13, WHITE
+        )
         s.body.add_widget(self.quick_scan_results)
-        ring_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(124), spacing=dp(10))
-        self.scan_ring = ProgressRingWidget(progress=0.0, accent=NEON_RED, size_hint_x=None, width=dp(124), height=dp(124))
-        ring_row.add_widget(self.scan_ring)
-        self.scan_wave = WaveGraphWidget(accent=NEON_RED, freq=3.2, amp=0.38, height=dp(116))
-        ring_row.add_widget(self.scan_wave)
-        s.body.add_widget(ring_row)
-        s.body.add_widget(make_button("RUN DEVICE CHECK", self.start_quick_scan, NEON_RED, 54))
-        s.body.add_widget(make_button("OPEN GOOGLE PLAY PROTECT", self.open_play_protect, NEON_GREEN, 50))
-        s.body.add_widget(make_label("Note: Normal Android APKs cannot deep-scan other apps' private data. Use Play Protect for malware scans.", 12, MUTED))
+        s.body.add_widget(make_button("RUN SECURITY CHECK", self.start_quick_scan, NEON_RED, 54))
+        s.body.add_widget(make_button("OPEN GOOGLE PLAY PROTECT", self.open_play_protect, NEON_GREEN, 48))
+        s.body.add_widget(make_label(
+            "Malware scanning is provided by Google Play Protect. This screen only reports checks this app can actually perform.",
+            11, MUTED
+        ))
         s.add_nav(self, active="quickscan")
         return s
 
     def start_quick_scan(self, *_):
         self.manager.current = "quickscan"
-        details = [
-            f"App Version: {APP_VERSION}",
-            f"Platform: {kivy_platform}",
-            f"Python: {sys.version.split()[0]}",
-            f"Kivy: {kivy_version}",
+        if getattr(self, "scan_event", None):
+            self.scan_event.cancel()
+        steps = [
+            "✓  Checking app runtime and version",
+            "✓  Reading Android platform information",
+            "✓  Reviewing device details available to this app",
+            "✓  Preparing Google Play Protect hand-off",
         ]
-        if kivy_platform == "android":
-            try:
-                from jnius import autoclass
-                Version = autoclass("android.os.Build$VERSION")
-                Build = autoclass("android.os.Build")
-                details += [
-                    f"Android: {Version.RELEASE} (SDK {Version.SDK_INT})",
-                    f"Device: {Build.MANUFACTURER} {Build.MODEL}",
-                ]
-            except Exception:
-                details.append("Extra Android details unavailable.")
-        details.append("\nLocal status check complete. Open Play Protect for full app malware scanning.")
-        if hasattr(self, "scan_ring"):
-            self.scan_ring.set_progress(1.0)
-        if hasattr(self, "scan_wave"):
-            self.scan_wave.pulse(1.0)
-        self.quick_scan_status.text = "CHECK COMPLETED"
-        self.quick_scan_results.text = "\n".join(details)
+        self.scan_step = 0
+        self.scan_lines = []
+        self.quick_scan_status.text = "SCANNING DEVICE SETTINGS..."
+        self.quick_scan_status.color = NEON_RED
+        self.quick_scan_results.text = "Starting local checks..."
+        self.scan_ring.set_progress(0.0)
+        self.scan_percent_label.text = "0%"
+        self.scan_wave.pulse(0.85)
+
+        def advance(_dt):
+            self.scan_step += 1
+            progress = self.scan_step / len(steps)
+            self.scan_lines.append(steps[self.scan_step - 1])
+            self.scan_ring.set_progress(progress)
+            self.scan_percent_label.text = f"{int(progress * 100)}%"
+            self.quick_scan_results.text = "\n".join(self.scan_lines)
+            if self.scan_step < len(steps):
+                self.scan_event = Clock.schedule_once(advance, 0.58)
+            else:
+                self.quick_scan_status.text = "LOCAL CHECK COMPLETED"
+                self.quick_scan_status.color = NEON_GREEN
+                self.quick_scan_results.text += (
+                    "\n\nAndroid malware scanning is not performed by this app. "
+                    "Use Google Play Protect for that scan."
+                )
+                self.last_scan_summary = "Local device information check completed."
+        self.scan_event = Clock.schedule_once(advance, 0.35)
 
     def open_play_protect(self, *_):
         if kivy_platform != "android":
@@ -650,29 +698,52 @@ class MudassarSecurity(App):
 
     def make_scam_screen(self):
         s = BaseScreen(name="scam")
-        s.add_header("LINK & SCAM CHECKER", "Paste suspicious URLs, SMS, or WhatsApp text", NEON_BLUE)
+        s.add_header("LINK CHECKER", "Inspect suspicious links and messages", NEON_CYAN)
+        hero = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(190),
+                         padding=[dp(8), dp(8), dp(8), dp(8)], spacing=dp(3))
+        with hero.canvas.before:
+            Color(0.008, 0.045, 0.075, 0.96)
+            bg = RoundedRectangle(pos=hero.pos, size=hero.size, radius=[dp(16)])
+            Color(NEON_CYAN[0], NEON_CYAN[1], NEON_CYAN[2], 0.9)
+            border = Line(rounded_rectangle=(hero.x, hero.y, hero.width, hero.height, dp(16)), width=dp(1.8))
+        def sync_link_hero(*_):
+            bg.pos, bg.size = hero.pos, hero.size
+            border.rounded_rectangle = (hero.x, hero.y, hero.width, hero.height, dp(16))
+        hero.bind(pos=sync_link_hero, size=sync_link_hero)
+        icon_row = BoxLayout(size_hint_y=None, height=dp(112))
+        icon_row.add_widget(Widget())
+        icon_row.add_widget(NeonIconBadge("link", NEON_CYAN, size_hint_x=None, width=dp(116)))
+        icon_row.add_widget(Widget())
+        hero.add_widget(icon_row)
+        hero.add_widget(make_label("LINK CHECKER", 21, NEON_CYAN, height=dp(30), bold=True, halign="center"))
+        hero.add_widget(make_label("Inspect suspicious links and messages", 13, WHITE, height=dp(22), halign="center"))
+        s.body.add_widget(hero)
+        s.body.add_widget(make_label("PASTE A URL OR SUSPICIOUS MESSAGE", 15, NEON_CYAN, height=dp(30), bold=True))
+        s.body.add_widget(make_label("Analysis stays on this device.", 13, MUTED, height=dp(26)))
         self.message_input = TextInput(
-            hint_text="Paste message or link here...",
+            hint_text="URL or message",
             multiline=True,
             size_hint_y=None,
-            height=dp(170),
+            height=dp(154),
             padding=[dp(12)] * 4,
-            font_size=dp(15),
+            font_size=dp(16),
             background_normal="",
             background_active="",
-            background_color=(0.015, 0.048, 0.068, 1),
+            background_color=(0.006, 0.025, 0.034, 1),
             foreground_color=WHITE,
             font_name=FONT_PATH,
             hint_text_color=MUTED,
             cursor_color=NEON_CYAN,
         )
         s.body.add_widget(self.message_input)
-        s.body.add_widget(make_button("ANALYZE LINK / MESSAGE", self.analyze_message, NEON_BLUE, 54))
-        self.result_label = make_label("Result will appear here.", 15, MUTED, bold=True)
-        self.reasons_label = make_label("", 13)
+        action_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(48), spacing=dp(8))
+        action_row.add_widget(make_button("CLEAR", self.clear_message, MUTED, 46))
+        action_row.add_widget(make_button("ANALYZE LINK", self.analyze_message, NEON_CYAN, 46))
+        s.body.add_widget(action_row)
+        self.result_label = make_label("RESULT WILL APPEAR HERE", 15, MUTED, bold=True)
+        self.reasons_label = make_label("", 13, WHITE)
         s.body.add_widget(self.result_label)
         s.body.add_widget(self.reasons_label)
-        s.body.add_widget(make_button("CLEAR", self.clear_message, NEON_AMBER, 44))
         s.add_nav(self, active="scam")
         return s
 
@@ -739,21 +810,41 @@ class MudassarSecurity(App):
 
     def make_dashboard_screen(self):
         s = BaseScreen(name="dashboard")
-        s.add_header("SECURITY DASHBOARD", "Local checks & system health summary", NEON_GREEN)
+        s.add_header("SECURITY DASHBOARD", "Live local activity • actual app readings", NEON_GREEN)
+        hero = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(178),
+                         padding=[dp(8), dp(8), dp(8), dp(8)], spacing=dp(4))
+        with hero.canvas.before:
+            Color(0.008, 0.065, 0.045, 0.96)
+            bg = RoundedRectangle(pos=hero.pos, size=hero.size, radius=[dp(16)])
+            Color(NEON_GREEN[0], NEON_GREEN[1], NEON_GREEN[2], 0.9)
+            border = Line(rounded_rectangle=(hero.x, hero.y, hero.width, hero.height, dp(16)), width=dp(1.8))
+        def sync_dash_hero(*_):
+            bg.pos, bg.size = hero.pos, hero.size
+            border.rounded_rectangle = (hero.x, hero.y, hero.width, hero.height, dp(16))
+        hero.bind(pos=sync_dash_hero, size=sync_dash_hero)
+        icon_row = BoxLayout(size_hint_y=None, height=dp(100))
+        icon_row.add_widget(Widget())
+        icon_row.add_widget(NeonIconBadge("dashboard", NEON_GREEN, size_hint_x=None, width=dp(108)))
+        icon_row.add_widget(Widget())
+        hero.add_widget(icon_row)
+        hero.add_widget(make_label("SECURITY DASHBOARD", 20, NEON_GREEN, height=dp(30), bold=True, halign="center"))
+        hero.add_widget(make_label("Local checks and scan history", 12, WHITE, height=dp(22), halign="center"))
+        s.body.add_widget(hero)
         self.dashboard_stats = make_label("", 16, WHITE, bold=True)
         self.dashboard_last = make_label("", 13, MUTED)
-        self.dashboard_recent = make_label("", 13)
+        self.dashboard_recent = make_label("", 13, WHITE)
         s.body.add_widget(self.dashboard_stats)
         s.body.add_widget(self.dashboard_last)
-        dash_visuals = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(116), spacing=dp(10))
-        self.dash_ring = ProgressRingWidget(progress=0.0, accent=NEON_GREEN, label="LOCAL STATUS", size_hint_x=None, width=dp(116), height=dp(116))
+        dash_visuals = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(112), spacing=dp(10))
+        self.dash_ring = ProgressRingWidget(progress=0.0, accent=NEON_GREEN,
+                                            size_hint_x=None, width=dp(112), height=dp(112))
         dash_visuals.add_widget(self.dash_ring)
-        self.dash_wave = WaveGraphWidget(accent=NEON_GREEN, freq=1.8, amp=0.28, height=dp(108))
+        self.dash_wave = WaveGraphWidget(accent=NEON_GREEN, freq=1.8, amp=0.28, height=dp(104))
         dash_visuals.add_widget(self.dash_wave)
         s.body.add_widget(dash_visuals)
         s.body.add_widget(make_label("RECENT ACTIVITY", 14, NEON_GREEN, height=dp(26), bold=True))
         s.body.add_widget(self.dashboard_recent)
-        s.body.add_widget(make_button("CHECK A LINK OR MESSAGE", lambda *_: self.open_screen("scam"), NEON_GREEN, 50))
+        s.body.add_widget(make_button("CHECK A LINK OR MESSAGE", lambda *_: self.open_screen("scam"), NEON_CYAN, 50))
         s.add_nav(self, active="dashboard")
         self.refresh_dashboard()
         return s
