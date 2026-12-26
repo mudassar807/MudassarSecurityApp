@@ -64,7 +64,7 @@ class MainActivity : Activity() {
     private fun panel(color: Int, radius: Float = 18f): GradientDrawable =
         GradientDrawable().apply {
             setColor(Cyber.panel)
-            cornerRadius = dp(radius).toFloat()
+            cornerRadius = dp(radius.toInt()).toFloat()
             setStroke(dp(2), color)
         }
 
@@ -395,7 +395,7 @@ private class WaveView(context: Context) : View(context) {
         c.drawRoundRect(2f,2f,w-2f,h-2f,16f,16f,p)
         p.strokeWidth=5f; p.alpha=255; p.setShadowLayer(12f,0f,0f,Cyber.cyan)
         val path=Path()
-        for(i in 0..100) { val x=w*i/100f; val y=h*.5f + (sin(i*.18+phase)*.26 + sin(i*.07+phase*1.4)*.13)*h
+        for(i in 0..100) { val x=w*i/100f; val y=h*.5f + ((sin(i*.18+phase.toDouble())*.26 + sin(i*.07+phase.toDouble()*1.4)*.13)*h).toFloat()
             if(i==0) path.moveTo(x,y) else path.lineTo(x,y) }
         c.drawPath(path,p); p.clearShadowLayer()
     }
