@@ -1462,25 +1462,26 @@ private fun QuickDeviceMetrics() {
 private fun DashboardPage() {
     val context = LocalContext.current
     val km = context.getSystemService(KeyguardManager::class.java)
-    val metrics = remember { readDeviceMetrics(context) }
-    val health = if (km.isDeviceSecure) 100 else 65
+    var refresh by remember { mutableIntStateOf(0) }
+    val metrics = remember(refresh) { readDeviceMetrics(context) }
     LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("SECURITY DASHBOARD", "Live device status • local information only", "⬡", Green) }
-        item { SectionCard("DEVICE STATUS: ${if (km.isDeviceSecure) "SECURE" else "CHECK LOCK"}",
-            if (km.isDeviceSecure) "A secure screen lock is enabled." else "A secure screen lock is not configured.", if (km.isDeviceSecure) Green else Amber) }
+        item { CyberHero("SECURITY DASHBOARD", "Live device status • actual local readings", "⬡", Green) }
+        item { SectionCard("SCREEN LOCK: ${if (km.isDeviceSecure) "ENABLED" else "NOT CONFIGURED"}",
+            if (km.isDeviceSecure) "A secure screen lock is enabled on Android." else "Set a PIN, password or pattern in Android Security settings.",
+            if (km.isDeviceSecure) Green else Amber) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MetricCard("BATTERY", "${metrics.batteryPercent}%", Green, Modifier.weight(1f))
-                MetricCard("STORAGE", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
-                MetricCard("RAM", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
+                MetricCard("STORAGE USED", "${metrics.storageUsedPercent}%", Cyan, Modifier.weight(1f))
+                MetricCard("RAM USED", "${metrics.ramUsedPercent}%", Amber, Modifier.weight(1f))
             }
         }
-        item { SectionCard("NETWORK", metrics.network, Cyan) }
-        item { DeviceHealthGraph() }
-        item { NeonProgress("SYSTEM HEALTH • LOCK STATUS INDICATOR", health / 100f, Green, "Based only on secure screen-lock configuration; not an antivirus score.") }
+        item { SectionCard("AVAILABLE STORAGE", metrics.storageFree, Cyan) }
+        item { SectionCard("NETWORK", metrics.network, Green) }
         item { SectionCard("ANDROID", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}") }
         item { SectionCard("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" }) }
-        item { SectionCard("THREAT MONITORING", "This dashboard reports device metrics and local settings only. It does not monitor network traffic or detect threats in real time.", Amber) }
+        item { SectionCard("IMPORTANT", "These are device readings and local settings, not an antivirus scan or an overall security score. Use Google Play Protect to check for malware.", Amber) }
+        item { ActionButton("REFRESH DEVICE STATUS") { refresh++ } }
         item { ActionButton("OPEN GOOGLE PLAY PROTECT") {
             val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.gms")
             if (intent != null) context.startActivity(intent) else context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
@@ -1490,39 +1491,104 @@ private fun DashboardPage() {
 
 @Composable
 private fun DeviceInfoPage() {
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("DEVICE INFO", "Hardware and Android system details", "▣", Color(0xFFB66BFF)) }
-        item { SectionCard("MANUFACTURER", Build.MANUFACTURER, Color(0xFFB66BFF)) }
-        item { SectionCard("DEVICE MODEL", Build.MODEL, Cyan) }
-        item { SectionCard("BRAND", Build.BRAND, Green) }
-        item { SectionCard("ANDROID VERSION", "Version ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Cyan) }
-        item { SectionCard("SECURITY PATCH", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported" }, Green) }
-        item { SectionCard("APP VERSION", "Mudassar Security Pro • 5.1.0", Amber) }
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    val metrics = remember(refresh) { readDeviceMetrics(context) }
+    val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    val memory = remember(refresh) {
+        ActivityManager.MemoryInfo().also { activityManager.getMemoryInfo(it) }
+    }
+    val totalRam = String.format(Locale.ROOT, "%.1f GB", memory.totalMem / (1024.0 * 1024.0 * 1024.0))
+    val stat = remember(refresh) { StatFs(android.os.Environment.getDataDirectory().path) }
+    val totalStorage = String.format(Locale.ROOT, "%.1f GB", stat.totalBytes / (1024.0 * 1024.0 * 1024.0))
+    val display = context.resources.displayMetrics
+    val resolution = "${display.widthPixels} × ${display.heightPixels} pixels"
+    val processor = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: Build.HARDWARE else Build.HARDWARE
+    val appVersion = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "Unknown"
+    }
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        item { CyberHero("DEVICE INFORMATION", "Your actual phone specifications", "▣", Green) }
+        item { SectionCard("DEVICE MODEL", "${Build.MANUFACTURER} ${Build.MODEL}", Green) }
+        item { SectionCard("BRAND / DEVICE", "${Build.BRAND} • ${Build.DEVICE}", Cyan) }
+        item { SectionCard("ANDROID VERSION", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Green) }
+        item { SectionCard("SECURITY PATCH LEVEL", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported by Android" }, Cyan) }
+        item { SectionCard("PROCESSOR / HARDWARE", processor, Green) }
+        item { SectionCard("SUPPORTED CPU", Build.SUPPORTED_ABIS.joinToString(", "), Cyan) }
+        item { SectionCard("TOTAL RAM", totalRam, Green) }
+        item { SectionCard("RAM CURRENTLY USED", "${metrics.ramUsedPercent}% • Android system estimate", Cyan) }
+        item { SectionCard("INTERNAL STORAGE", "${totalStorage} total • ${metrics.storageFree} available", Green) }
+        item { SectionCard("STORAGE USED", "${metrics.storageUsedPercent}%", Cyan) }
+        item { SectionCard("SCREEN RESOLUTION", resolution, Green) }
+        item { SectionCard("SCREEN DENSITY", "${display.densityDpi} dpi", Cyan) }
+        item { SectionCard("BATTERY", "${metrics.batteryPercent}% • ${if (metrics.charging) "Charging / full" else "Not charging"}", Green) }
+        item { SectionCard("NETWORK", metrics.network, Cyan) }
+        item { SectionCard("APP VERSION", "Mudassar Security Pro • $appVersion", Amber) }
+        item { ActionButton("REFRESH DEVICE INFORMATION") { refresh++ } }
+        item { SectionCard("NOTE", "All specifications above are read from Android on this phone. Some processor or hardware names may be reported by the manufacturer rather than the exact commercial chipset name.", Amber) }
     }
 }
 
 @Composable
 private fun PrivacyPage() {
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("PRIVACY & OTP", "Protect private messages and account access", "◉", Amber) }
-        item { SectionCard("OTP PROTECTION", "Never share a one-time password with callers, messages, support agents or anyone claiming to verify your account.", Amber) }
-        item { SectionCard("PASSWORDS AND PINS", "Use a unique password for each important account. Never send your PIN, password or recovery code in chat.", Cyan) }
-        item { SectionCard("SCREEN PRIVACY", "Hide sensitive notification previews on the lock screen and review app access regularly.", Cyan) }
-        item { SectionCard("CLIPBOARD SAFETY", "Avoid copying OTPs and passwords into unknown apps. Clear sensitive copied text when finished.", Cyan) }
-        item { SectionCard("SCAM WARNING", "Banks and legitimate support teams should not ask you to read out an OTP to them.", Red) }
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var protectScreens by remember { mutableStateOf(false) }
+    val activity = context as? android.app.Activity
+    DisposableEffect(protectScreens, activity) {
+        val window = activity?.window
+        if (protectScreens) window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        else window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose {
+            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        item { CyberHero("PRIVACY & OTP PROTECTION", "Practical privacy controls on this device", "◉", Amber) }
+        item { SectionCard("OTP SAFETY", "Never share a one-time password with callers, messages or anyone claiming to be bank support. This app does not read or intercept your SMS messages.", Amber) }
+        item { SectionCard("PASSWORDS & PINS", "Use unique passwords. Never send a PIN, password or recovery code in a chat or phone call.", Cyan) }
+        item {
+            Row(Modifier.fillMaxWidth().border(1.4.dp, Amber, RoundedCornerShape(14.dp))
+                .background(Color(0xFF211407), RoundedCornerShape(14.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("BLOCK SCREEN CAPTURES", color = Amber, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Prevents screenshots and screen recording of this app while enabled.", color = Color.White, fontSize = 11.sp)
+                }
+                Switch(checked = protectScreens, onCheckedChange = { protectScreens = it },
+                    colors = SwitchDefaults.colors(checkedThumbColor = Bg, checkedTrackColor = Green))
+            }
+        }
+        item { SectionCard("SCREEN PRIVACY", "For lock-screen notification previews, use Android Settings to hide sensitive notification content. The switch above protects only this app's own screen.", Cyan) }
+        item { ActionButton("OPEN NOTIFICATION SETTINGS") {
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }.onFailure { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        } }
+        item { SectionCard("CLIPBOARD SAFETY", "Avoid copying OTPs and passwords into unknown apps. Use the button below to clear text currently copied to the clipboard.", Cyan) }
+        item { ActionButton("CLEAR CLIPBOARD") { clipboard.setText(androidx.compose.ui.text.AnnotatedString("")) } }
+        item { SectionCard("SCAM WARNING", "Banks and legitimate support teams should never ask you to read out your OTP, PIN or password.", Red) }
     }
 }
 
 @Composable
 private fun ScreenManagerPage() {
     val context = LocalContext.current
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("SCREEN MANAGER", "Manage screen and lock settings safely", "▣", Color(0xFFE45BDF)) }
-        item { SectionCard("SCREEN LOCK", "Android controls your screen-lock security. This app can open system settings but cannot silently set, bypass or remotely control your lock.", Color(0xFFE45BDF)) }
-        item { ActionButton("OPEN DISPLAY SETTINGS") { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
-        item { ActionButton("OPEN SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
-        item { SectionCard("APP LOCK", "Use Android's built-in screen pinning, app lock or secure folder features when your device manufacturer provides them.", Color(0xFFE45BDF)) }
-        item { ActionButton("OPEN DEVICE SETTINGS") { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+    val keyguard = context.getSystemService(KeyguardManager::class.java)
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        item { CyberHero("SCREEN MANAGER", "Open genuine Android screen controls", "▣", Color(0xFFE45BDF)) }
+        item { SectionCard("CURRENT SCREEN LOCK", if (keyguard.isDeviceSecure) "A secure PIN, password or pattern is configured." else "No secure screen lock is configured.", if (keyguard.isDeviceSecure) Green else Amber) }
+        item { ActionButton("OPEN DISPLAY & SCREEN SETTINGS") { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
+        item { ActionButton("OPEN LOCK SCREEN / SECURITY SETTINGS") { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }
+        item { ActionButton("OPEN APP NOTIFICATION SETTINGS") {
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }.onFailure { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        } }
+        item { ActionButton("OPEN THIS APP'S SYSTEM SETTINGS") {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+        } }
+        item { SectionCard("APP LOCK LIMITATION", "Android does not allow an ordinary app to lock other apps or remotely control the screen. Use built-in Samsung Secure Folder, screen pinning or manufacturer-provided app-lock controls if available on your phone.", Amber) }
     }
 }
 
@@ -1530,7 +1596,8 @@ private fun ScreenManagerPage() {
 private fun PermissionsPage() {
     val context = LocalContext.current
     val pm = context.packageManager
-    val permissions = remember {
+    var refresh by remember { mutableIntStateOf(0) }
+    val permissions = remember(refresh) {
         try {
             val info = if (Build.VERSION.SDK_INT >= 33)
                 pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(android.content.pm.PackageManager.GET_PERMISSIONS.toLong()))
@@ -1541,27 +1608,61 @@ private fun PermissionsPage() {
             } ?: emptyList()
         } catch (_: Exception) { emptyList() }
     }
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-        item { CyberHero("APP PERMISSIONS", "Review access declared by this app", "⬡", Cyan) }
-        item { SectionCard("PERMISSIONS UNDER CONTROL", "This page reports permissions requested by Mudassar Security Pro itself. Android limits visibility into permissions of other installed apps.", Cyan) }
-        if (permissions.isEmpty()) item { SectionCard("NO PERMISSIONS DECLARED", "This version currently does not request sensitive Android permissions.", Green) }
+    var appFindings by remember { mutableStateOf<List<AppPermissionFinding>?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    var scanError by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        item { CyberHero("APP PERMISSIONS", "Review this app and visible installed apps", "⬡", Cyan) }
+        item { SectionCard("THIS APP'S PERMISSIONS", "These are permissions requested by Mudassar Security Pro itself. Android decides which are granted.", Cyan) }
+        if (permissions.isEmpty()) item { SectionCard("NO PERMISSIONS DECLARED", "No runtime permissions are currently declared by this app.", Green) }
         else items(permissions) { (name, granted) ->
-            SectionCard(name, if (granted) "GRANTED" else "NOT GRANTED", if (granted) Green else Muted)
+            SectionCard(name, if (granted) "GRANTED" else "NOT GRANTED / NORMAL PERMISSION", if (granted) Green else Muted)
         }
-        item { ActionButton("OPEN APP SETTINGS") {
+        item { ActionButton(if (scanning) "REVIEWING VISIBLE APPS…" else "REVIEW VISIBLE INSTALLED APPS") {
+            if (!scanning) {
+                scanning = true
+                scanError = ""
+                appFindings = null
+                scope.launch {
+                    try { appFindings = withContext(Dispatchers.IO) { inspectLaunchableApps(context) } }
+                    catch (e: Exception) { scanError = e.message ?: "Android did not allow this review." }
+                    finally { scanning = false }
+                }
+            }
+        } }
+        if (scanning) item { SectionCard("REVIEW IN PROGRESS", "Reading declared dangerous permissions for apps visible to Android…", Cyan) }
+        if (scanError.isNotBlank()) item { SectionCard("REVIEW ERROR", scanError, Red) }
+        appFindings?.let { findings ->
+            item { SectionCard("VISIBLE APPS REVIEWED", "${findings.size} visible apps with one or more dangerous permission declarations were found. This is not a malware scan.", Cyan) }
+            if (findings.isEmpty()) item { SectionCard("NO MATCHING APPS RETURNED", "No visible launchable apps with dangerous permission declarations were returned by Android.", Green) }
+            items(findings) { finding ->
+                SectionCard(finding.appName, finding.permissions.joinToString(", "), Amber)
+            }
+        }
+        item { ActionButton("OPEN ANDROID APP PERMISSION SETTINGS") {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
         } }
+        item { ActionButton("REFRESH THIS APP'S PERMISSIONS") { refresh++ } }
+        item { SectionCard("ANDROID LIMITATION", "Android 11 and later restrict installed-app visibility. This page reviews only apps visible to this app and declared dangerous permissions; it cannot prove an app is safe or malicious.", Amber) }
     }
 }
 
 @Composable
 private fun AboutPage() {
-    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
+    val context = LocalContext.current
+    val appVersion = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "Unknown"
+    }
+    LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { CyberHero("MUDASSAR SECURITY PRO", "Cyber Defense Center • Native Android", "♛", Green) }
-        item { SectionCard("VERSION", "5.1.0 • Android native edition", Cyan) }
-        item { SectionCard("DEVELOPER", "Mudassar Security Pro", Green) }
-        item { SectionCard("PURPOSE", "Device security checks, local file inspection, visible-app permission review, and offline URL pattern checks.", Cyan) }
-        item { SectionCard("TRANSPARENCY", "This app does not claim to be antivirus software and does not perform hidden scans of other applications. Use Google Play Protect for Android malware checks.", Amber) }
+        item { SectionCard("VERSION", "$appVersion • Native Android", Cyan) }
+        item { SectionCard("DEVELOPER", "Mudassar Farooq", Green) }
+        item { SectionCard("SECURITY CHECK", "Local Android settings review: screen lock, USB debugging, automatic time, security patch and visible-app permission declarations.", Red) }
+        item { SectionCard("LINK CHECKER", "Offline URL and message pattern analysis. It does not query a live threat-intelligence service or guarantee a link is safe.", Cyan) }
+        item { SectionCard("FILE & APP REVIEW", "Selected-file metadata and SHA-256 inspection, plus declared dangerous permissions for apps visible to Android. These features are not full antivirus scans.", Amber) }
+        item { SectionCard("DEVICE DASHBOARD", "Displays actual device readings such as battery, storage, RAM, network and Android patch information. No invented protection score.", Green) }
+        item { SectionCard("MALWARE PROTECTION", "Use Google Play Protect for Android malware checks. This app does not claim to replace it.", Amber) }
         item { SectionCard("STAY SAFE • STAY SECURE", "Never share OTPs, PINs or recovery codes. Keep Android and apps updated.", Green) }
     }
 }
