@@ -108,3 +108,7 @@ Build trigger 2026-12-26.
 
 Home screen graphics redesign: eight larger animated neon cyber feature tiles with custom Canvas emblems, circuit-board traces, pulsing glow and color-coded themes. Source commit: 60437e70902ab39f30847412968ef163363afad8
 Build trigger 2026-12-26.
+
+
+Reference-inspired home redesign: full-width animated cyber shield hero, crown branding, local device status panel, and compact 8 neon feature cards. Source commit: 1dd5efa6deb638b60fd6246530714be95349109d
+Build trigger 2026-12-26.
