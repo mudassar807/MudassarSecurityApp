@@ -99,3 +99,8 @@ Build trigger 2026-12-25.
 
 Full-screen cyber HUD redesign for Security Check: edge-to-edge circuit traces, large animated red shield, thick striped scanning rail with percentage display, larger checklist, angular Stay Alert warning and red Cancel Scan. Source commit: 7a4af50ea407cbee65f8b7d68b215233a55e2aec
 Build trigger 2026-12-25.
+
+
+All-module functional update: live device specifications, app-local screen capture protection, clipboard clearing, Android settings shortcuts, installed-app permission review, and no invented dashboard score.
+Source commit: 8c7e4428adc3a7a41c898466f14dd7619550776d
+Build trigger 2026-12-26.
