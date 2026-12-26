@@ -1,0 +1,17 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.mudassar.security"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.mudassar.security"
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 60
+        versionName = "6.0.0"
+    }
+}
