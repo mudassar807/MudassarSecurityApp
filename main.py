@@ -99,7 +99,7 @@ def make_button(text, callback, color=NEON_GREEN, height=52, text_color=WHITE):
 
 class ProgressRingWidget(Widget):
     """Animated circular progress ring with multi-layer neon glow."""
-    def __init__(self, progress=0.98, accent=NEON_GREEN, label="SCORE", **kwargs):
+    def __init__(self, progress=0.0, accent=NEON_GREEN, label="LOCAL STATUS", **kwargs):
         super().__init__(**kwargs)
         self.progress = max(0.0, min(1.0, float(progress)))
         self.accent = accent
@@ -553,22 +553,11 @@ class MudassarSecurity(App):
         # Animated Neon Shield + Circuit Hero Banner
         s.body.add_widget(HeroShieldBanner(size_hint_y=None, height=dp(168)))
 
-        # Score Pill Row
-        score_box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(56), spacing=dp(2))
-        score_box.add_widget(make_label("Security Score: 98%", 18, WHITE, height=dp(26), bold=True, halign="center"))
-        pill = BoxLayout(size_hint=(None, None), size=(dp(182), dp(24)), pos_hint={"center_x": 0.5})
-        with pill.canvas.before:
-            Color(0.06, 0.34, 0.22, 1)
-            pill_bg = RoundedRectangle(pos=pill.pos, size=pill.size, radius=[dp(12)])
-            Color(NEON_GREEN[0], NEON_GREEN[1], NEON_GREEN[2], 0.9)
-            pill_b = Line(rounded_rectangle=(pill.x, pill.y, pill.width, pill.height, dp(12)), width=dp(1.0))
-        pill.bind(
-            pos=lambda o, v: (setattr(pill_bg, "pos", v), setattr(pill_b, "rounded_rectangle", (v[0], v[1], o.width, o.height, dp(12)))),
-            size=lambda o, v: (setattr(pill_bg, "size", v), setattr(pill_b, "rounded_rectangle", (o.x, o.y, v[0], v[1], dp(12)))),
-        )
-        pill.add_widget(make_label("OK  Excellent Protection", 11, NEON_GREEN, height=dp(24), bold=True, halign="center"))
-        score_box.add_widget(pill)
-        s.body.add_widget(score_box)
+        # Honest local-status notice: no invented protection score or antivirus claim.
+        status_box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(58), spacing=dp(3))
+        status_box.add_widget(make_label("LOCAL DEVICE STATUS", 14, NEON_GREEN, height=dp(24), bold=True, halign="center"))
+        status_box.add_widget(make_label("No fake protection score • No false antivirus claim", 11, MUTED, height=dp(24), halign="center"))
+        s.body.add_widget(status_box)
 
         # Live Telemetry Wave Graph
         wave_box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(74), spacing=dp(2))
@@ -757,7 +746,7 @@ class MudassarSecurity(App):
         s.body.add_widget(self.dashboard_stats)
         s.body.add_widget(self.dashboard_last)
         dash_visuals = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(116), spacing=dp(10))
-        self.dash_ring = ProgressRingWidget(progress=0.98, accent=NEON_GREEN, size_hint_x=None, width=dp(116), height=dp(116))
+        self.dash_ring = ProgressRingWidget(progress=0.0, accent=NEON_GREEN, label="LOCAL STATUS", size_hint_x=None, width=dp(116), height=dp(116))
         dash_visuals.add_widget(self.dash_ring)
         self.dash_wave = WaveGraphWidget(accent=NEON_GREEN, freq=1.8, amp=0.28, height=dp(108))
         dash_visuals.add_widget(self.dash_wave)
