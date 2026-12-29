@@ -151,7 +151,8 @@ class MainActivity : Activity() {
         hero.addView(ShieldView(this), LinearLayout.LayoutParams(-1, dp(88)))
         hero.addView(text("LOCAL SECURITY CHECKS", 13f, Cyber.green, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("Real device checks • No fake protection score", 9f, Cyber.muted).apply { gravity = Gravity.CENTER })
-        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(166) })
+        hero.minimumHeight = dp(166)
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2))
         addSpace(content, 8)
         content.addView(text("LIVE NETWORK & TELEMETRY", 11f, Cyber.cyan, true))
         addSpace(content, 4)
@@ -206,7 +207,8 @@ class MainActivity : Activity() {
         box.addView(text(symbol, 58f, color, true).apply { gravity = Gravity.CENTER })
         box.addView(text(title, 22f, color, true).apply { gravity = Gravity.CENTER })
         box.addView(text(subtitle, 14f, Cyber.white).apply { gravity = Gravity.CENTER })
-        content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(164) })
+        box.minimumHeight = dp(164)
+        content.addView(box, LinearLayout.LayoutParams(-1, -2))
         addSpace(content, 14)
     }
 
@@ -221,7 +223,8 @@ class MainActivity : Activity() {
         hero.addView(text("⚠", 58f, Cyber.red, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("SCANNING FOR SECURITY RISKS", 17f, Cyber.red, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("Checking Android settings available to this app", 11f, Cyber.white).apply { gravity = Gravity.CENTER })
-        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(158) })
+        hero.minimumHeight = dp(158)
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2))
         addSpace(content, 12)
         val progressLabel = text("Preparing local checks…", 13f, Cyber.white, true)
         content.addView(progressLabel)
@@ -357,7 +360,8 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = panel(Cyber.cyan, 12f); setPadding(dp(12), dp(10), dp(12), dp(10)) }
         box.addView(text(k.uppercase(Locale.US), 11f, Cyber.cyan, true))
         box.addView(text(v, 16f, Cyber.white).apply { setPadding(0, dp(2), 0, dp(2)) })
-        content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(64); bottomMargin = dp(8) })
+        box.minimumHeight = dp(64)
+        content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
 
     private fun linkChecker() {
