@@ -187,8 +187,8 @@ class MainActivity : Activity() {
                     showPage(destination)
                 }
             }
-            val symbols = listOf("⚡", "↗", "✓", "▣", "◉", "▤", "▦", "♛")
-            card.addView(text(symbols[i], 27f, item.third, true).apply { gravity = Gravity.CENTER })
+            val glyphs = listOf("shield", "link", "check", "device", "eye", "lock", "grid", "crown")
+            card.addView(CyberGlyphView(this@MainActivity, glyphs[i], item.third), LinearLayout.LayoutParams(-1, dp(42)))
             card.addView(text(item.first, 11f, Cyber.white, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
             card.addView(text(item.second, 9f, Cyber.muted).apply { gravity = Gravity.CENTER; maxLines = 2 })
             val lp = GridLayout.LayoutParams().apply {
@@ -205,7 +205,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             background = panel(color, 20f); setPadding(dp(12), dp(18), dp(12), dp(18))
         }
-        box.addView(text(symbol, 58f, color, true).apply { gravity = Gravity.CENTER })
+        val glyph = when (symbol) { "🛡" -> "shield"; "🔗" -> "link"; "▣" -> "device"; "◉" -> "eye"; "▦" -> "grid"; "♛" -> "crown"; else -> "shield" }
+        box.addView(CyberGlyphView(this, glyph, color), LinearLayout.LayoutParams(-1, dp(82)))
         box.addView(text(title, 22f, color, true).apply { gravity = Gravity.CENTER })
         box.addView(text(subtitle, 14f, Cyber.white).apply { gravity = Gravity.CENTER })
         box.minimumHeight = dp(164)
@@ -448,6 +449,34 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::root.isInitialized && currentPage == "SECURITY DASHBOARD") showPage("SECURITY DASHBOARD")
+    }
+}
+
+private class CyberGlyphView(context: Context, private val kind: String, private val tint: Int) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var phase = 0f
+    init { post(object : Runnable { override fun run() { phase += .07f; invalidate(); postDelayed(this, 42) } }) }
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val x = width / 2f; val y = height / 2f; val u = minOf(width, height) * .34f
+        p.style = Paint.Style.STROKE; p.strokeWidth = 3.5f; p.color = tint
+        p.setShadowLayer(10f + (sin(phase.toDouble()).toFloat()+1f)*5f, 0f, 0f, tint)
+        c.drawCircle(x,y,u*1.12f,p); p.clearShadowLayer()
+        p.strokeWidth = 4f; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
+        val path = Path()
+        when(kind) {
+            "shield", "check" -> {
+                path.moveTo(x,y-u); path.lineTo(x+u*.78f,y-u*.58f); path.lineTo(x+u*.62f,y+u*.45f)
+                path.lineTo(x,y+u); path.lineTo(x-u*.62f,y+u*.45f); path.lineTo(x-u*.78f,y-u*.58f); path.close(); c.drawPath(path,p)
+                if(kind=="check") { path.reset(); path.moveTo(x-u*.38f,y); path.lineTo(x-u*.08f,y+u*.28f); path.lineTo(x+u*.42f,y-u*.3f); c.drawPath(path,p) }
+            }
+            "link" -> { c.save(); c.rotate(-42f,x,y); c.drawRoundRect(x-u*.82f,y-u*.22f,x+u*.08f,y+u*.22f,u*.22f,u*.22f,p); c.drawRoundRect(x-u*.08f,y-u*.22f,x+u*.82f,y+u*.22f,u*.22f,u*.22f,p); c.restore() }
+            "device" -> { c.drawRoundRect(x-u*.58f,y-u,x+u*.58f,y+u,u*.13f,u*.13f,p); c.drawLine(x-u*.25f,y+u*.68f,x+u*.25f,y+u*.68f,p) }
+            "eye" -> { path.moveTo(x-u,y); path.quadTo(x,y-u*.9f,x+u,y); path.quadTo(x,y+u*.9f,x-u,y); c.drawPath(path,p); c.drawCircle(x,y,u*.28f,p) }
+            "lock" -> { c.drawRoundRect(x-u*.58f,y-u*.1f,x+u*.58f,y+u*.75f,u*.12f,u*.12f,p); c.drawArc(x-u*.4f,y-u*.9f,x+u*.4f,y+u*.25f,180f,180f,false,p) }
+            "grid" -> { for(a in -1..1) for(b in -1..1) c.drawRect(x+a*u*.55f-u*.18f,y+b*u*.55f-u*.18f,x+a*u*.55f+u*.18f,y+b*u*.55f+u*.18f,p) }
+            "crown" -> { path.moveTo(x-u,y+u*.55f); path.lineTo(x-u*.78f,y-u*.45f); path.lineTo(x-u*.25f,y+u*.05f); path.lineTo(x,y-u*.85f); path.lineTo(x+u*.25f,y+u*.05f); path.lineTo(x+u*.78f,y-u*.45f); path.lineTo(x+u,y+u*.55f); path.close(); c.drawPath(path,p); c.drawLine(x-u,y+u*.75f,x+u,y+u*.75f,p) }
+        }
     }
 }
 
