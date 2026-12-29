@@ -146,12 +146,12 @@ class MainActivity : Activity() {
             elevation = dp(12).toFloat()
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        hero.addView(text("MUDASSAR SECURITY PRO", 18f, Cyber.gold, true).apply { gravity = Gravity.CENTER })
+        hero.addView(text("♛  MUDASSAR SECURITY PRO", 19f, Cyber.gold, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("CYBER DEFENSE CENTER  •  STAY ALERT", 10f, Cyber.white, true).apply { gravity = Gravity.CENTER })
-        hero.addView(ShieldView(this), LinearLayout.LayoutParams(-1, dp(88)))
+        hero.addView(HackerHeroView(this), LinearLayout.LayoutParams(-1, dp(172)))
         hero.addView(text("LOCAL SECURITY CHECKS", 13f, Cyber.green, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("Real device checks • No fake protection score", 9f, Cyber.muted).apply { gravity = Gravity.CENTER })
-        hero.minimumHeight = dp(166)
+        hero.minimumHeight = dp(300)
         content.addView(hero, LinearLayout.LayoutParams(-1, -2))
         addSpace(content, 8)
         content.addView(text("LIVE NETWORK & TELEMETRY", 11f, Cyber.cyan, true))
@@ -429,11 +429,25 @@ class MainActivity : Activity() {
     }
 
     private fun about() {
-        heading("ABOUT SECURITY CENTER", "Mudassar Security Pro • v6.0.0", Cyber.gold)
-        heroPanel("MUDASSAR SECURITY PRO", "CYBER DEFENSE CENTER", Cyber.green, "♛")
+        heading("MUDASSAR SECURITY PRO", "CYBER DEFENSE CENTER • v6.0.0", Cyber.gold)
+        val art = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel(Cyber.green, 20f)
+            setPadding(dp(8), dp(8), dp(8), dp(12))
+        }
+        art.addView(HackerHeroView(this), LinearLayout.LayoutParams(-1, dp(250)))
+        art.addView(text("MUDASSAR SECURITY PRO", 21f, Cyber.white, true).apply { gravity = Gravity.CENTER })
+        art.addView(text("CYBER DEFENSE CENTER", 17f, Cyber.white, true).apply { gravity = Gravity.CENTER })
+        content.addView(art, LinearLayout.LayoutParams(-1, -2))
+        addSpace(content, 12)
+        infoRow("VERSION", "6.0.0")
         infoRow("DEVELOPER", "Mudassar Farooq")
-        infoRow("BUILD", "Native Android • Kotlin")
+        infoRow("BUILD", "Native Android • Kotlin • Final design update")
         infoRow("PRIVACY", "Local checks only. No fake antivirus claim or invented protection score.")
+        addSpace(content, 8)
+        actionButton("⌂  BACK TO HOME", Cyber.blue) { showPage("HOME") }
+        content.addView(text("STAY SAFE  •  STAY SECURE", 16f, Cyber.green, true).apply { gravity = Gravity.CENTER })
     }
 
     private fun simplePage(title: String, subtitle: String, body: String) {
@@ -514,5 +528,68 @@ private class WaveView(context: Context) : View(context) {
         for(i in 0..100) { val x=w*i/100f; val y=h*.5f + ((sin(i*.18+phase.toDouble())*.26 + sin(i*.07+phase.toDouble()*1.4)*.13)*h).toFloat()
             if(i==0) path.moveTo(x,y) else path.lineTo(x,y) }
         c.drawPath(path,p); p.clearShadowLayer()
+    }
+}
+
+
+private class HackerHeroView(context: Context) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var phase = 0f
+    init { post(object : Runnable { override fun run() { phase += .045f; invalidate(); postDelayed(this, 38) } }) }
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val w=width.toFloat(); val h=height.toFloat()
+        val cx=w/2f; val cy=h*.52f
+        val glow=Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader=RadialGradient(cx,cy,h*.72f,intArrayOf(Color.argb(90,0,255,75),Color.argb(25,0,190,90),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
+        }
+        c.drawRect(0f,0f,w,h,glow)
+        p.shader=null; p.style=Paint.Style.STROKE; p.strokeWidth=2f
+        for(i in 0..9) {
+            val x=(i-4.5f)*w*.105f
+            p.color=Color.argb(95,0,255,95)
+            val path=Path().apply { moveTo(cx+x, h*.08f); lineTo(cx+x, h*.2f); lineTo(cx+x*1.45f,h*.3f); lineTo(cx+x*1.45f,h*.58f) }
+            c.drawPath(path,p)
+            c.drawCircle(cx+x,h*.08f,3f,p)
+        }
+        p.style=Paint.Style.STROKE; p.strokeWidth=5f; p.color=Cyber.green
+        p.setShadowLayer(15f,0f,0f,Cyber.green)
+        val hex=Path().apply {
+            moveTo(cx, h*.08f); lineTo(cx+w*.29f,h*.22f); lineTo(cx+w*.27f,h*.57f)
+            lineTo(cx,h*.76f); lineTo(cx-w*.27f,h*.57f); lineTo(cx-w*.29f,h*.22f); close()
+        }
+        c.drawPath(hex,p); p.clearShadowLayer()
+        // Hood silhouette
+        val hood=Path().apply {
+            moveTo(cx-w*.24f,h*.77f); lineTo(cx-w*.20f,h*.42f)
+            quadTo(cx-w*.17f,h*.12f,cx,h*.14f); quadTo(cx+w*.17f,h*.12f,cx+w*.20f,h*.42f)
+            lineTo(cx+w*.24f,h*.77f); quadTo(cx+w*.12f,h*.88f,cx,h*.86f); quadTo(cx-w*.12f,h*.88f,cx-w*.24f,h*.77f); close()
+        }
+        p.style=Paint.Style.FILL
+        p.shader=LinearGradient(cx-w*.2f,h*.2f,cx+w*.2f,h*.85f,Color.rgb(0,45,29),Color.rgb(0,8,14),Shader.TileMode.CLAMP)
+        c.drawPath(hood,p); p.shader=null
+        p.style=Paint.Style.STROKE; p.strokeWidth=5f; p.color=Color.rgb(0,255,95); p.setShadowLayer(13f,0f,0f,Cyber.green)
+        c.drawPath(hood,p); p.clearShadowLayer()
+        // Face shadow and glowing eyes
+        p.style=Paint.Style.FILL
+        p.shader=LinearGradient(cx,h*.38f,cx,h*.68f,Color.rgb(0,5,9),Color.rgb(0,20,18),Shader.TileMode.CLAMP)
+        c.drawOval(cx-w*.125f,h*.34f,cx+w*.125f,h*.69f,p); p.shader=null
+        p.color=Cyber.green; p.setShadowLayer(12f,0f,0f,Cyber.green)
+        c.drawOval(cx-w*.075f,h*.49f,cx-w*.025f,h*.515f,p)
+        c.drawOval(cx+w*.025f,h*.49f,cx+w*.075f,h*.515f,p); p.clearShadowLayer()
+        // Laptop and lock
+        p.style=Paint.Style.FILL
+        p.color=Color.rgb(1,18,22)
+        c.drawRoundRect(cx-w*.19f,h*.69f,cx+w*.19f,h*.91f,10f,10f,p)
+        p.style=Paint.Style.STROKE; p.strokeWidth=4f; p.color=Cyber.cyan; p.setShadowLayer(10f,0f,0f,Cyber.cyan)
+        c.drawRoundRect(cx-w*.19f,h*.69f,cx+w*.19f,h*.91f,10f,10f,p); p.clearShadowLayer()
+        p.style=Paint.Style.FILL; p.color=Cyber.green
+        c.drawRoundRect(cx-9f,h*.76f,cx+9f,h*.82f,5f,5f,p)
+        p.style=Paint.Style.STROKE; p.strokeWidth=3f
+        c.drawArc(cx-7f,h*.72f,cx+7f,h*.79f,180f,180f,false,p)
+        // Animated side sparks
+        p.color=Cyber.green; p.strokeWidth=2f
+        val pulse=7f+(sin(phase.toDouble()).toFloat()+1f)*5f
+        c.drawCircle(cx-w*.31f,h*.44f,pulse,p); c.drawCircle(cx+w*.31f,h*.44f,pulse,p)
     }
 }
