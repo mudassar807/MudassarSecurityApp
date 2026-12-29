@@ -146,17 +146,17 @@ class MainActivity : Activity() {
             background = panel(Cyber.green, 22f)
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        hero.addView(text("MUDASSAR SECURITY PRO", 19f, Cyber.gold, true).apply { gravity = Gravity.CENTER })
-        hero.addView(text("CYBER DEFENSE CENTER  •  STAY ALERT", 11f, Cyber.white, true).apply { gravity = Gravity.CENTER })
-        hero.addView(ShieldView(this), LinearLayout.LayoutParams(-1, dp(132)))
-        hero.addView(text("LOCAL SECURITY CHECKS", 15f, Cyber.green, true).apply { gravity = Gravity.CENTER })
-        hero.addView(text("Real device settings • No invented protection score", 10f, Cyber.muted).apply { gravity = Gravity.CENTER })
-        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(220) })
-        addSpace(content, 14)
-        content.addView(text("LIVE NETWORK & TELEMETRY WAVE", 13f, Cyber.cyan, true))
-        addSpace(content, 6)
-        content.addView(WaveView(this), LinearLayout.LayoutParams(-1, dp(78)))
-        addSpace(content, 12)
+        hero.addView(text("MUDASSAR SECURITY PRO", 18f, Cyber.gold, true).apply { gravity = Gravity.CENTER })
+        hero.addView(text("CYBER DEFENSE CENTER  •  STAY ALERT", 10f, Cyber.white, true).apply { gravity = Gravity.CENTER })
+        hero.addView(ShieldView(this), LinearLayout.LayoutParams(-1, dp(88)))
+        hero.addView(text("LOCAL SECURITY CHECKS", 13f, Cyber.green, true).apply { gravity = Gravity.CENTER })
+        hero.addView(text("Real device checks • No fake protection score", 9f, Cyber.muted).apply { gravity = Gravity.CENTER })
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(166) })
+        addSpace(content, 8)
+        content.addView(text("LIVE NETWORK & TELEMETRY", 11f, Cyber.cyan, true))
+        addSpace(content, 4)
+        content.addView(WaveView(this), LinearLayout.LayoutParams(-1, dp(48)))
+        addSpace(content, 8)
 
         val cards = listOf(
             Triple("SECURITY CHECK", "Review device security settings", Cyber.red),
@@ -173,7 +173,7 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(8), dp(10), dp(8), dp(10))
+                setPadding(dp(6), dp(6), dp(6), dp(6))
                 background = panel(item.third, 15f)
                 isClickable = true
                 isFocusable = true
@@ -186,11 +186,11 @@ class MainActivity : Activity() {
                 }
             }
             val symbols = listOf("⚡", "↗", "✓", "▣", "◉", "▤", "▦", "♛")
-            card.addView(text(symbols[i], 34f, item.third, true).apply { gravity = Gravity.CENTER })
-            card.addView(text(item.first, 14f, Cyber.white, true).apply { gravity = Gravity.CENTER })
-            card.addView(text(item.second, 11f, Cyber.muted).apply { gravity = Gravity.CENTER })
+            card.addView(text(symbols[i], 27f, item.third, true).apply { gravity = Gravity.CENTER })
+            card.addView(text(item.first, 11f, Cyber.white, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
+            card.addView(text(item.second, 9f, Cyber.muted).apply { gravity = Gravity.CENTER; maxLines = 2 })
             val lp = GridLayout.LayoutParams().apply {
-                width = 0; height = dp(150); columnSpec = GridLayout.spec(i % 2, 1f)
+                width = 0; height = dp(112); columnSpec = GridLayout.spec(i % 2, 1f)
                 setMargins(dp(4), dp(5), dp(4), dp(5))
             }
             grid.addView(card, lp)
