@@ -62,8 +62,7 @@ class MainActivity : Activity() {
         }
 
     private fun panel(color: Int, radius: Float = 18f): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(Cyber.panel)
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.rgb(5, 29, 36), Cyber.panel, Color.rgb(2, 13, 18))).apply {
             cornerRadius = dp(radius.toInt()).toFloat()
             setStroke(dp(2), color)
         }
@@ -144,6 +143,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             background = panel(Cyber.green, 22f)
+            elevation = dp(12).toFloat()
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
         hero.addView(text("MUDASSAR SECURITY PRO", 18f, Cyber.gold, true).apply { gravity = Gravity.CENTER })
@@ -176,6 +176,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(dp(6), dp(6), dp(6), dp(6))
                 background = panel(item.third, 15f)
+                elevation = dp(9).toFloat()
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -191,7 +192,7 @@ class MainActivity : Activity() {
             card.addView(text(item.first, 11f, Cyber.white, true).apply { gravity = Gravity.CENTER; maxLines = 2 })
             card.addView(text(item.second, 9f, Cyber.muted).apply { gravity = Gravity.CENTER; maxLines = 2 })
             val lp = GridLayout.LayoutParams().apply {
-                width = 0; height = dp(112); columnSpec = GridLayout.spec(i % 2, 1f)
+                width = 0; height = dp(122); columnSpec = GridLayout.spec(i % 2, 1f)
                 setMargins(dp(4), dp(5), dp(4), dp(5))
             }
             grid.addView(card, lp)
