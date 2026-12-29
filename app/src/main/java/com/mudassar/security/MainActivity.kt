@@ -151,7 +151,7 @@ class MainActivity : Activity() {
         hero.addView(ShieldView(this), LinearLayout.LayoutParams(-1, dp(132)))
         hero.addView(text("LOCAL SECURITY CHECKS", 15f, Cyber.green, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("Real device settings • No invented protection score", 10f, Cyber.muted).apply { gravity = Gravity.CENTER })
-        content.addView(hero, LinearLayout.LayoutParams(-1, dp(220)))
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(220) })
         addSpace(content, 14)
         content.addView(text("LIVE NETWORK & TELEMETRY WAVE", 13f, Cyber.cyan, true))
         addSpace(content, 6)
@@ -173,7 +173,7 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(8), dp(12), dp(8), dp(12))
+                setPadding(dp(8), dp(10), dp(8), dp(10))
                 background = panel(item.third, 15f)
                 isClickable = true
                 isFocusable = true
@@ -190,7 +190,7 @@ class MainActivity : Activity() {
             card.addView(text(item.first, 14f, Cyber.white, true).apply { gravity = Gravity.CENTER })
             card.addView(text(item.second, 11f, Cyber.muted).apply { gravity = Gravity.CENTER })
             val lp = GridLayout.LayoutParams().apply {
-                width = 0; height = dp(138); columnSpec = GridLayout.spec(i % 2, 1f)
+                width = 0; height = dp(150); columnSpec = GridLayout.spec(i % 2, 1f)
                 setMargins(dp(4), dp(5), dp(4), dp(5))
             }
             grid.addView(card, lp)
@@ -206,7 +206,7 @@ class MainActivity : Activity() {
         box.addView(text(symbol, 58f, color, true).apply { gravity = Gravity.CENTER })
         box.addView(text(title, 22f, color, true).apply { gravity = Gravity.CENTER })
         box.addView(text(subtitle, 14f, Cyber.white).apply { gravity = Gravity.CENTER })
-        content.addView(box, LinearLayout.LayoutParams(-1, dp(164)))
+        content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(164) })
         addSpace(content, 14)
     }
 
@@ -221,7 +221,7 @@ class MainActivity : Activity() {
         hero.addView(text("⚠", 58f, Cyber.red, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("SCANNING FOR SECURITY RISKS", 17f, Cyber.red, true).apply { gravity = Gravity.CENTER })
         hero.addView(text("Checking Android settings available to this app", 11f, Cyber.white).apply { gravity = Gravity.CENTER })
-        content.addView(hero, LinearLayout.LayoutParams(-1, dp(158)))
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(158) })
         addSpace(content, 12)
         val progressLabel = text("Preparing local checks…", 13f, Cyber.white, true)
         content.addView(progressLabel)
@@ -356,8 +356,8 @@ class MainActivity : Activity() {
     private fun infoRow(k: String, v: String) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = panel(Cyber.cyan, 12f); setPadding(dp(12), dp(10), dp(12), dp(10)) }
         box.addView(text(k.uppercase(Locale.US), 11f, Cyber.cyan, true))
-        box.addView(text(v, 16f, Cyber.white))
-        content.addView(box, LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(8) })
+        box.addView(text(v, 16f, Cyber.white).apply { setPadding(0, dp(2), 0, dp(2)) })
+        content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { minimumHeight = dp(64); bottomMargin = dp(8) })
     }
 
     private fun linkChecker() {
