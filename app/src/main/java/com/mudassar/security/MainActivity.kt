@@ -206,7 +206,7 @@ class MainActivity : Activity() {
         box.addView(text(symbol, 58f, color, true).apply { gravity = Gravity.CENTER })
         box.addView(text(title, 22f, color, true).apply { gravity = Gravity.CENTER })
         box.addView(text(subtitle, 14f, Cyber.white).apply { gravity = Gravity.CENTER })
-        content.addView(box, LinearLayout.LayoutParams(-1, dp(220)))
+        content.addView(box, LinearLayout.LayoutParams(-1, dp(164)))
         addSpace(content, 14)
     }
 
@@ -372,8 +372,11 @@ class MainActivity : Activity() {
         }
         content.addView(input, LinearLayout.LayoutParams(-1, dp(150)))
         addSpace(content, 10)
-        val result = text("Analysis stays on this device. This is a heuristic warning, not a live reputation lookup.", 14f, Cyber.muted)
-        content.addView(result)
+        val result = text("Analysis stays on this device. This is a heuristic warning, not a live reputation lookup.", 14f, Cyber.white, true).apply {
+            setPadding(dp(12), dp(14), dp(12), dp(14))
+            background = panel(Cyber.cyan, 14f)
+        }
+        content.addView(result, LinearLayout.LayoutParams(-1, -2))
         addSpace(content, 12)
         val analyze = Button(this).apply {
             text = "ANALYZE LINK"; setTextColor(Color.WHITE); background = panel(Cyber.cyan)
@@ -384,7 +387,9 @@ class MainActivity : Activity() {
                     val flags = listOf("verify your account", "urgent", "otp", "pin", "password", "prize", "won", "bank", "easypaisa", "jazzcash", "bit.ly", "tinyurl", "free gift", "account blocked")
                     val hits = flags.filter { value.contains(it) }
                     val hasLink = value.contains("http://") || value.contains("https://") || value.contains("www.")
-                    result.setTextColor(if (hits.isNotEmpty() || hasLink) Cyber.amber else Cyber.green)
+                    val warning = hits.isNotEmpty() || hasLink
+                    result.setTextColor(if (warning) Cyber.amber else Cyber.green)
+                    result.background = panel(if (warning) Cyber.amber else Cyber.green, 14f)
                     result.text = if (hits.isNotEmpty()) "WARNING: suspicious wording detected: " + hits.joinToString(", ") + "\nDo not share OTP, PIN or password. Verify using the official app or website."
                     else if (hasLink) "CAUTION: a link was found. This offline check cannot confirm whether the website is safe. Do not enter credentials unless you independently verify the domain."
                     else "No listed scam keywords detected. This does not guarantee the message is safe."
