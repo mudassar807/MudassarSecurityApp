@@ -70,6 +70,7 @@ private val Green = Color(0xFF00FF88)
 private val Cyan = Color(0xFF00D2FF)
 private val Muted = Color(0xFF91ADB5)
 private val Red = Color(0xFFFF3B5C)
+private val Purple = Color(0xFFB042FF)
 private val Amber = Color(0xFFFF9500)
 
 class MainActivity : ComponentActivity() {
@@ -94,7 +95,7 @@ private fun MudassarApp() {
         Module("Security Check", "Device protection review", Red, "⚡"),
         Module("Link Checker", "Inspect links & messages", Cyan, "↗"),
         Module("Security Dashboard", "Device security status", Green, "盾"),
-        Module("Device Info", "Hardware & Android", Color(0xFFB66BFF), "▣"),
+        Module("Device Info", "Hardware & Android", Purple, "▣"),
         Module("Privacy & OTP", "Protect private data", Amber, "◉"),
         Module("Screen Manager", "Screen & lock settings", Color(0xFFE45BDF), "▣"),
         Module("App Permissions", "This app's permissions", Cyan, "⬡"),
@@ -103,7 +104,7 @@ private fun MudassarApp() {
     val activeGlow = when {
         page.contains("Security Check", true) -> Red
         page.contains("Link Checker", true) -> Cyan
-        page.contains("Device Info", true) -> Color(0xFFB042FF)
+        page.contains("Device Info", true) -> Purple
         page.contains("Privacy", true) -> Amber
         page.contains("Permission", true) -> Cyan
         else -> Green
@@ -1657,21 +1658,21 @@ private fun DeviceInfoPage() {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "Unknown"
     }
     LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        item { CyberHero("DEVICE INFORMATION", "Your actual phone specifications", "▣", Green) }
-        item { SectionCard("DEVICE MODEL", "${Build.MANUFACTURER} ${Build.MODEL}", Green) }
-        item { SectionCard("BRAND / DEVICE", "${Build.BRAND} • ${Build.DEVICE}", Cyan) }
-        item { SectionCard("ANDROID VERSION", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Green) }
-        item { SectionCard("SECURITY PATCH LEVEL", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported by Android" }, Cyan) }
-        item { SectionCard("PROCESSOR / HARDWARE", processor, Green) }
-        item { SectionCard("SUPPORTED CPU", Build.SUPPORTED_ABIS.joinToString(", "), Cyan) }
-        item { SectionCard("TOTAL RAM", totalRam, Green) }
-        item { SectionCard("RAM CURRENTLY USED", "${metrics.ramUsedPercent}% • Android system estimate", Cyan) }
-        item { SectionCard("INTERNAL STORAGE", "${totalStorage} total • ${metrics.storageFree} available", Green) }
-        item { SectionCard("STORAGE USED", "${metrics.storageUsedPercent}%", Cyan) }
-        item { SectionCard("SCREEN RESOLUTION", resolution, Green) }
-        item { SectionCard("SCREEN DENSITY", "${display.densityDpi} dpi", Cyan) }
-        item { SectionCard("BATTERY", "${metrics.batteryPercent}% • ${if (metrics.charging) "Charging / full" else "Not charging"}", Green) }
-        item { SectionCard("NETWORK", metrics.network, Cyan) }
+        item { CyberHero("DEVICE INFORMATION", "Your actual phone specifications", "▣", Purple) }
+        item { SectionCard("DEVICE MODEL", "${Build.MANUFACTURER} ${Build.MODEL}", Purple) }
+        item { SectionCard("BRAND / DEVICE", "${Build.BRAND} • ${Build.DEVICE}", Purple) }
+        item { SectionCard("ANDROID VERSION", "Android ${Build.VERSION.RELEASE} • API ${Build.VERSION.SDK_INT}", Purple) }
+        item { SectionCard("SECURITY PATCH LEVEL", Build.VERSION.SECURITY_PATCH.ifBlank { "Not reported by Android" }, Purple) }
+        item { SectionCard("PROCESSOR / HARDWARE", processor, Purple) }
+        item { SectionCard("SUPPORTED CPU", Build.SUPPORTED_ABIS.joinToString(", "), Purple) }
+        item { SectionCard("TOTAL RAM", totalRam, Purple) }
+        item { SectionCard("RAM CURRENTLY USED", "${metrics.ramUsedPercent}% • Android system estimate", Purple) }
+        item { SectionCard("INTERNAL STORAGE", "${totalStorage} total • ${metrics.storageFree} available", Purple) }
+        item { SectionCard("STORAGE USED", "${metrics.storageUsedPercent}%", Purple) }
+        item { SectionCard("SCREEN RESOLUTION", resolution, Purple) }
+        item { SectionCard("SCREEN DENSITY", "${display.densityDpi} dpi", Purple) }
+        item { SectionCard("BATTERY", "${metrics.batteryPercent}% • ${if (metrics.charging) "Charging / full" else "Not charging"}", Purple) }
+        item { SectionCard("NETWORK", metrics.network, Purple) }
         item { SectionCard("APP VERSION", "Mudassar Security Pro • $appVersion", Amber) }
         item { ActionButton("REFRESH DEVICE INFORMATION") { refresh++ } }
         item { SectionCard("NOTE", "All specifications above are read from Android on this phone. Some processor or hardware names may be reported by the manufacturer rather than the exact commercial chipset name.", Amber) }
