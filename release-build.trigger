@@ -118,3 +118,6 @@ NEON_ICON_ANIMATION_BUILD=88e393613f087004f2132a3a172ab3344eac87e5
 Full app Compose integration: CyberpunkBackground + NeonGlowCard + GlowingCircularScanner; requested neon palette applied. Source commits: 6b59bcef4c3371edf6d479b41683849a0f86848a and d7bf092e4f20cdf6dd22e9a4e316b363c3612ea3.
 
 Device Info theme finalized with requested purple neon #B042FF. Source commit: 51b23838d7527e0e782f2c25f503d0ff214eeb6f.
+
+
+Retry native APK build after GitHub Actions runner-group incident mitigation. 2026-12-30.
