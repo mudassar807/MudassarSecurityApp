@@ -60,14 +60,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.example.mudassarsecuritypro.ui.components.CyberpunkBackground
+import com.example.mudassarsecuritypro.ui.components.NeonGlowCard
+import com.example.mudassarsecuritypro.ui.components.GlowingCircularScanner
 
 private val Bg = Color(0xFF02090D)
 private val Panel = Color(0xFF071820)
-private val Green = Color(0xFF16F58A)
-private val Cyan = Color(0xFF12D9F5)
+private val Green = Color(0xFF00FF88)
+private val Cyan = Color(0xFF00D2FF)
 private val Muted = Color(0xFF91ADB5)
-private val Red = Color(0xFFFF5268)
-private val Amber = Color(0xFFFFB547)
+private val Red = Color(0xFFFF3B5C)
+private val Amber = Color(0xFFFF9500)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,11 +100,20 @@ private fun MudassarApp() {
         Module("App Permissions", "This app's permissions", Cyan, "⬡"),
         Module("About Security Center", "App information", Color(0xFFFFD45C), "◆")
     )
+    val activeGlow = when {
+        page.contains("Security Check", true) -> Red
+        page.contains("Link Checker", true) -> Cyan
+        page.contains("Device Info", true) -> Color(0xFFB042FF)
+        page.contains("Privacy", true) -> Amber
+        page.contains("Permission", true) -> Cyan
+        else -> Green
+    }
     MaterialTheme(colorScheme = darkColorScheme(
         background = Bg, surface = Panel, primary = Green, secondary = Cyan,
         onBackground = Color.White, onSurface = Color.White
     )) {
-        Surface(Modifier.fillMaxSize(), color = Bg) {
+        CyberpunkBackground(glowColor = activeGlow) {
+        Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
             Column(Modifier.fillMaxSize().padding(horizontal = 15.dp)) {
                 if (page == "HOME" && tab == "HOME") {
                     LazyColumn(
@@ -160,6 +172,7 @@ private fun MudassarApp() {
                     page = "HOME"
                 }
             }
+        }
         }
     }
 }
@@ -529,10 +542,11 @@ private fun NeonModuleIcon(
 }
 @Composable
 private fun SectionCard(title: String, body: String, tint: Color = Cyan) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)
-        .border(1.2.dp, tint.copy(alpha = .85f), RoundedCornerShape(15.dp))
-        .background(Brush.verticalGradient(listOf(tint.copy(alpha = .13f), Color(0xFF06131B))), RoundedCornerShape(15.dp))
-        .padding(14.dp)) {
+    NeonGlowCard(
+        neonColor = tint,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        cornerRadius = 15.dp
+    ) {
         Text(title, color = tint, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         Text(body, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
@@ -1334,6 +1348,15 @@ private fun LinkCheckerPage() {
         item { ActionButton("ANALYZE LINK") { result = inspectLink(text) } }
         if (result.isNotEmpty()) {
             val risky = result.any { it.risky }
+            item {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    GlowingCircularScanner(
+                        progress = 1f,
+                        neonColor = if (risky) Red else Cyan,
+                        centerText = if (risky) "REVIEW" else "CHECK"
+                    )
+                }
+            }
             item {
                 NeonProgress(
                     if (risky) "REVIEW WARNINGS" else "LOCAL PATTERN CHECK",
