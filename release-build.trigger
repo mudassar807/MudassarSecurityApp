@@ -113,3 +113,6 @@ Build trigger 2026-12-26.
 Reference-inspired home redesign: full-width animated cyber shield hero, crown branding, local device status panel, and compact 8 neon feature cards. Source commit: 1dd5efa6deb638b60fd6246530714be95349109d
 Build trigger 2026-12-26.
 NEON_ICON_ANIMATION_BUILD=88e393613f087004f2132a3a172ab3344eac87e5
+
+
+Full app Compose integration: CyberpunkBackground + NeonGlowCard + GlowingCircularScanner; requested neon palette applied. Source commits: 6b59bcef4c3371edf6d479b41683849a0f86848a and d7bf092e4f20cdf6dd22e9a4e316b363c3612ea3.
